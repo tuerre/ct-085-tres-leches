@@ -118,4 +118,4 @@ Los tres: definición del problema, pruebas con losetas reales y preparación de
 
 ## 7. Demo (opcional)
 
-Video no incluido por ahora (es opcional).
+Video no incluido.
