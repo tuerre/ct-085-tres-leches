@@ -9,11 +9,11 @@
 
 - [x] La solución abre y completa su caso de uso principal **sin errores** (bases, art. 6.5). Build de producción, lint y 59 pruebas automáticas en verde.
 - [x] Hay un enlace o canal para probarla y **seguirá disponible hasta el final del Demo Day** (6.2 y 6.4).
-- [ ] Agregué como miembro de este repositorio la cuenta de AECODE que indica el correo de habilitación (6.3).
+- [x] Agregué como miembro de este repositorio la cuenta de AECODE que indica el correo de habilitación (6.3).
 - [x] No hay claves, contraseñas ni datos personales en el repositorio **ni en su historial** (7.5). La clave de Gemini vive solo en variables de entorno.
-- [x] Usé solo datos de prueba o públicos (2.7). La demo usa golpes sintéticos generados en el navegador.
+- [x] Usé solo datos de prueba o públicos (2.7). La demo usa golpes sintéticos generados en el navegador; las pruebas reales fueron sobre losetas, sin datos personales.
 - [x] Declaré la IA que usé y los componentes reutilizados (secciones 3 y 5).
-- [ ] Envié el formulario de entrega con el enlace de este repositorio.
+- [x] Envié el formulario de entrega con el enlace de este repositorio.
 
 ## 1. Problema e impacto — criterio A (25 puntos)
 
@@ -33,7 +33,8 @@
   5. Confirma o descarta losetas en su detalle; luego **Guardar en PDF**, **Enviar por WhatsApp** o **Preparar acta de observaciones**, donde solo entran como observaciones las losetas que tú confirmaste.
 - **Caso de uso con un piso real:** **Iniciar inspección** → nombre del área y tamaño de la grilla → permiso de micrófono → unos segundos de silencio para medir el ruido → 5 golpes en una loseta que sabes firme (o «No sé cuál está firme»: la app agrupa las que suenan parecido y tú eliges) → loseta hueca conocida (opcional) → 3 golpes por loseta siguiendo el zigzag → reporte. Sin micrófono se pueden subir grabaciones (modo archivo).
 - **Qué hace la solución con la información:** **avisa** qué losetas suenan distinto (con icono y texto, no solo color), **recomienda** qué revisar primero, **guía** la verificación pidiendo golpes dirigidos (centro o esquinas) donde la duda cambia la decisión y **genera** el acta que la persona entrega a la constructora.
-- **Otras páginas:** **Precisión** (`/validar`) cuenta aciertos y errores con losetas reales de condición conocida y permite copiar el resultado (todavía no publicamos una cifra) y `/captura` prueba en el celular que los golpes se detectan bien.
+- **Pruebas reales:** además de la demo con datos sintéticos, el equipo probó Toc Toc golpeando losetas reales con el micrófono. Todavía no publicamos una cifra de precisión: para eso falta una medición a escala con losetas de condición comprobada.
+- **Otras páginas:** **Precisión** (`/validar`) cuenta aciertos y errores con losetas reales de condición conocida y permite copiar el resultado y `/captura` prueba en el celular que los golpes se detectan bien.
 - **Ejecución local:** Node 22.12 o superior.
 
   ```bash
@@ -49,9 +50,9 @@
 
 | Herramienta o modelo | Para qué se usa | Dónde corre |
 |---|---|---|
-| Google Gemini (`gemini-3.5-flash`; respaldo `gemini-3.5-flash-lite`; configurables con `GEMINI_MODEL` y `GEMINI_FALLBACK_MODEL`) | Agente que lee los resultados ya medidos, resume, prioriza zonas, explica patrones, advierte los límites de los datos y pide volver a golpear donde tiene dudas | Parte de la solución: en el servidor (`/api/asistente`, función de Vercel). La clave nunca llega al navegador |
+| **IA dentro de la página:** Google Gemini (`gemini-3.5-flash`; respaldo `gemini-3.5-flash-lite`; configurables con `GEMINI_MODEL` y `GEMINI_FALLBACK_MODEL`) | Agente que lee los resultados ya medidos, resume, prioriza zonas, explica patrones, advierte los límites de los datos y pide volver a golpear donde tiene dudas | Parte de la solución: en el servidor (`/api/asistente`, función de Vercel). La clave nunca llega al navegador |
 | Análisis de señal propio: FFT, MFCC, decaimiento y distancia estadística (no es IA generativa ni un modelo entrenado) | **Clasifica** cada loseta (similar, dudosa o distinta) comparándola con la referencia de la misma obra | Parte de la solución: en el navegador de quien inspecciona. El audio no sale del dispositivo |
-| Claude (Anthropic), con Claude Code | Apoyo para construir: código, revisión y pruebas | Apoyo para construirla |
+| Claude (Anthropic), con Claude Code | Principal apoyo de programación: ayudó a implementar y refinar el análisis de audio, el asistente y su verificador, el reporte y la interfaz; a escribir pruebas automáticas, encontrar y corregir fallos y redactar documentación. La idea, las decisiones, la revisión y las pruebas con losetas son del equipo | Apoyo para construirla; no forma parte de la página en funcionamiento |
 
 - **Flujo del agente (investigación en vueltas):**
   1. El sistema arma la entrada solo con números: veredictos, distancias, características que más se alejan, grupos contiguos sospechosos calculados en código y notas y el contexto opcional que escriba la persona. **Nunca se envía el audio.**
@@ -75,7 +76,7 @@
   - La ruta del asistente limita las solicitudes por minuto y reutiliza la respuesta para datos idénticos. El nivel gratuito de Gemini tiene un límite que se alcanza con varios análisis seguidos.
 - **Límites:**
   - Solo detecta diferencias de sonido en cerámicas y porcelanatos. No evalúa estructura, resistencia ni calidad del material.
-  - Los umbrales (`src/lib/audio/config.ts`) se ajustaron sobre todo con señales sintéticas: falta validarlos con losetas reales a escala.
+  - Los umbrales (`src/lib/audio/config.ts`) se ajustaron sobre todo con señales sintéticas: se probó con losetas reales, pero falta validarlos a escala.
   - El ruido de obra alto empeora la detección. La app mide el ruido y avisa, pero no lo elimina.
   - El resultado depende de que la referencia firme sea correcta. Si casi todo el piso está hueco, la referencia asistida puede elegir mal: por eso lo confirma la persona.
   - Las inspecciones viven en el navegador del dispositivo: se pierden si se borran los datos del sitio.
@@ -87,7 +88,7 @@
 
 ## 5. Componentes reutilizados y licencias
 
-La solución se construyó durante el hackathon (6.6). El código propio (análisis de audio, detector de golpes, clasificador, asistente, verificador e interfaz) se escribió el 5 de diciembre. Se reutilizan solo estas librerías abiertas:
+La solución se construyó durante el hackathon (6.6). El código propio (análisis de audio, detector de golpes, clasificador, asistente, verificador e interfaz) se escribió el 5 de diciembre, con el apoyo de IA declarado en la sección 3. Se reutilizan solo estas librerías abiertas:
 
 | Componente | Origen y licencia | ¿Existía antes del 5 de diciembre? |
 |---|---|---|
@@ -108,9 +109,11 @@ La solución se construyó durante el hackathon (6.6). El código propio (análi
 
 | Nombre | Rol |
 |---|---|
-| Bryan Gómez | Integrante del equipo |
-| Jendry De León | Integrante del equipo |
-| Bryan De Jesús | Integrante del equipo |
+| Bryan Gómez | Base de la aplicación y experiencia visual: portada 3D interactiva, temas claro y oscuro, estilo de la interfaz, identidad (ícono y logo), integración de la IA y documentación |
+| Jendry De León | Lógica de inspección e IA: asistente que pide volver a golpear y su verificador, manejo del ruido, golpeo de esquinas y referencia asistida, reporte, PDF, WhatsApp, acta y pruebas |
+| Bryan De Jesús | Diseño de producto: rediseño visual de la portada y la navegación, color, tipografías y botones |
+
+Los tres: definición del problema, pruebas con losetas reales y preparación de la entrega.
 
 ## 7. Demo (opcional)
 
