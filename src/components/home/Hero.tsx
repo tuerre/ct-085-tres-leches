@@ -7,7 +7,7 @@
  *    extractor que usa la inspección real, sobre esos golpes sintéticos.
  */
 import dynamic from "next/dynamic";
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Component, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/Button";
 import { useInView } from "@/hooks/useInView";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -112,18 +112,22 @@ export function Hero() {
         </div>
 
         {/* Escena 3D: en móvil es un bloque; en escritorio ocupa todo el fondo */}
-        <div className="relative -mx-4 h-[44svh] min-h-[280px] sm:-mx-6 lg:absolute lg:inset-0 lg:mx-0 lg:h-auto">
+        <div className="relative -mx-4 h-[26svh] min-h-[180px] sm:-mx-6 lg:absolute lg:inset-0 lg:mx-0 lg:h-auto">
           {gl === false ? (
             <SceneFallback />
           ) : (
-            gl && <HeroScene taps={taps} onTap={tap} active={active} reducedMotion={reduced} theme={theme} />
+            gl && (
+              <SceneBoundary>
+                <HeroScene taps={taps} onTap={tap} active={active} reducedMotion={reduced} theme={theme} />
+              </SceneBoundary>
+            )
           )}
         </div>
 
         {/* Abajo: texto y botones · golpear */}
         <div className="relative z-10 grid gap-6 lg:mt-auto lg:grid-cols-[1fr_auto_1fr] lg:items-end lg:pointer-events-none">
-          <div className="order-3 flex flex-col gap-5 lg:order-none lg:pointer-events-auto">
-            <p className="max-w-sm text-[15px] leading-relaxed text-muted">
+          <div className="order-1 flex flex-col gap-5 lg:order-none lg:pointer-events-auto">
+            <p className="hidden max-w-sm text-[15px] leading-relaxed text-muted sm:block">
               Golpeas cada loseta, el navegador la compara con una loseta firme de referencia y arma un mapa de zonas
               sospechosas. La decisión final es tuya.
             </p>
@@ -131,13 +135,13 @@ export function Hero() {
               <ButtonLink href="/inspeccion" className="sm:min-w-52">
                 Iniciar inspección
               </ButtonLink>
-              <ButtonLink href="/demo" variant="secondary" className="sm:min-w-40">
-                Ver demo
+              <ButtonLink href="/demo" variant="secondary" className="sm:min-w-60">
+                Probar demo sin micrófono
               </ButtonLink>
             </div>
           </div>
 
-          <div className="order-1 flex flex-col items-center gap-2 lg:order-none lg:pointer-events-auto">
+          <div className="order-2 flex flex-col items-center gap-2 lg:order-none lg:pointer-events-auto">
             <div className="flex gap-2" role="group" aria-label="Golpear una loseta de muestra">
               {(["firme", "hueca"] as const).map((k) => (
                 <button
@@ -162,6 +166,17 @@ export function Hero() {
       </div>
     </section>
   );
+}
+
+/** Si la escena 3D falla (equipo o red), se muestra el corte 2D y la página sigue. */
+class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? <SceneFallback /> : this.props.children;
+  }
 }
 
 /** Corte 2D de las dos probetas para equipos sin WebGL. */

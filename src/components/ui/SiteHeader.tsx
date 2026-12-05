@@ -8,7 +8,7 @@ import { ThemeToggle } from "./ThemeToggle";
 const links = [
   { href: "/inspeccion", label: "Inspección" },
   { href: "/reporte", label: "Reporte" },
-  { href: "/validar", label: "Validar" },
+  { href: "/validar", label: "Precisión" },
 ];
 
 /** Encabezado ligero: marca, navegación, hora local (escritorio) y tema. */
