@@ -99,6 +99,24 @@ export function summarize(
   };
 }
 
+export const hitsOf = (s: ValidationSummary) => s.matrix.firme.similar + s.matrix.hueca.distinto;
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Frase lista para pegar en el README o la presentación. Solo cuenta lo medido. */
+export function resultSentence(s: ValidationSummary, unit: ValidationUnit): string {
+  if (!s.total) return "Sin muestras reales todavía.";
+  const word = plural(s.total, unit, `${unit}s`);
+  const small = s.perTruth.firme < VALIDATION_GOAL.perClass || s.perTruth.hueca < VALIDATION_GOAL.perClass;
+  return (
+    `Toc Toc acertó ${hitsOf(s)} de ${word} (${plural(s.perTruth.firme, "firme", "firmes")} y ${plural(s.perTruth.hueca, "hueca", "huecas")}): ` +
+    `${plural(s.missedHollow, "hueca no detectada", "huecas no detectadas")}, ` +
+    `${plural(s.falseAlarms, "falsa alarma", "falsas alarmas")} y ` +
+    `${plural(s.matrix.firme.dudoso + s.matrix.hueca.dudoso, "dudosa", "dudosas")}.` +
+    (small ? " Muestra pequeña: es una cifra preliminar." : "")
+  );
+}
+
 const CSV_COLUMNS: Array<keyof ValidationSample> = [
   "n",
   "time",
