@@ -5,15 +5,15 @@ import { ArrowIcon } from "./kit";
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const styles: Record<Variant, string> = {
-  primary: "bg-fg text-bg hover:opacity-90 font-medium shadow-[0_1px_0_rgb(255_255_255/0.15)_inset]",
-  secondary: "border border-line-strong bg-bg/40 text-fg backdrop-blur hover:border-fg/40 hover:bg-surface-2",
+  primary: "bg-fg text-bg hover:opacity-90 font-medium shadow-[0_8px_30px_-12px_var(--glow)]",
+  secondary: "border border-line-strong bg-surface/60 text-fg backdrop-blur hover:border-accent/60 hover:bg-surface-2",
   ghost: "text-muted hover:text-fg",
   danger: "border border-bad/40 text-bad hover:bg-bad/10",
 };
 
 function cls(variant: Variant, size: "md" | "lg", className: string) {
-  const sizing = size === "lg" ? "min-h-14 px-5 text-[15px]" : "min-h-11 px-4 text-sm";
-  return `group inline-flex items-center justify-between gap-3 rounded-xl transition-[background-color,border-color,opacity,transform] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-35 ${sizing} ${styles[variant]} ${className}`;
+  const sizing = size === "lg" ? "min-h-14 px-6 text-[15px]" : "min-h-11 px-5 text-sm";
+  return `group inline-flex items-center justify-between gap-3 rounded-full transition-[background-color,border-color,opacity,transform] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-35 ${sizing} ${styles[variant]} ${className}`;
 }
 
 type Common = { variant?: Variant; size?: "md" | "lg"; arrow?: boolean };

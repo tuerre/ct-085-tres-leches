@@ -86,17 +86,19 @@ export function Hero() {
 
   return (
     <section className="relative isolate overflow-hidden border-b border-line">
+      <div aria-hidden className="dot-grid pointer-events-none absolute inset-0 -z-10 opacity-60 [mask-image:radial-gradient(70%_60%_at_50%_45%,#000,transparent)]" />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10"
         style={{ background: "radial-gradient(55% 45% at 50% 58%, var(--glow), transparent 72%)" }}
       />
-      <div ref={box} className="mx-auto flex max-w-7xl flex-col px-4 pb-8 pt-8 sm:px-6 lg:min-h-[calc(100svh-3.5rem)] lg:pt-10">
+      <div ref={box} className="mx-auto flex max-w-7xl flex-col px-4 pb-8 pt-8 sm:px-6 lg:min-h-[calc(100svh-4.25rem)] lg:pt-10">
         {/* Arriba: titular y lectura del último golpe */}
         <div className="relative z-10 flex items-start justify-between gap-6 lg:pointer-events-none">
           <div className="flex flex-col gap-3">
-            <h1 className="display text-[clamp(4.4rem,13vw,10.5rem)] leading-[0.8]">
-              Toc. Toc<span className="text-accent">.</span>
+            {/* El titular conserva la tipografía original de la marca (Geist, seminegrita). */}
+            <h1 className="font-brand text-[clamp(4.4rem,13vw,10.5rem)] font-semibold leading-[0.8] tracking-[-0.045em]">
+              Toc. <span className="text-gradient pr-[0.05em]">Toc.</span>
             </h1>
             <p className="max-w-md text-[clamp(1.15rem,2.2vw,1.6rem)] font-medium leading-[1.15] tracking-[-0.025em]">
               Escucha lo que la vista no ve: losetas despegadas o con huecos debajo.

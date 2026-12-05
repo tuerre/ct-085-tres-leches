@@ -207,7 +207,7 @@ function TapClock({ taps, mark }: { taps: Record<Kind, number>; mark: (k: Kind, 
 
 export default function HeroScene({ taps, onTap, active, reducedMotion, theme }: Props) {
   // Colores del tema actual (este componente solo existe en el navegador).
-  const accent = themeColor("accent") || "#3ef0e0";
+  const accent = themeColor("accent") || "#8b6cff";
   const ink = themeColor("fg") || (theme === "light" ? "#141412" : "#ededE8");
   const slab = theme === "light" ? "#8f8d85" : "#3d3d39";
   const tapTimes = useRef<Record<Kind, number>>({ firme: -99, hueca: -99 });

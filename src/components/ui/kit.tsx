@@ -7,8 +7,8 @@ import type { ReactNode } from "react";
 /** Etiqueta superior: "■ 01 Problema" (cuadrito, número opcional y texto). */
 export function Eyebrow({ index, children, className = "" }: { index?: string; children: ReactNode; className?: string }) {
   return (
-    <p className={`eyebrow flex items-center gap-2 ${className}`}>
-      <span aria-hidden className="h-1.5 w-1.5 shrink-0 bg-accent" />
+    <p className={`eyebrow flex items-center gap-2 !text-accent ${className}`}>
+      <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-[2px] bg-accent" />
       {index && <span className="tnum text-fg">{index}</span>}
       <span>{children}</span>
     </p>

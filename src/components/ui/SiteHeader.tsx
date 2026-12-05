@@ -14,14 +14,9 @@ const links = [
 /** Encabezado ligero: marca, navegación, hora local (escritorio) y tema. */
 export function SiteHeader() {
   const path = usePathname();
-  const home = path === "/";
   return (
-    <header
-      className={`no-print sticky top-0 z-40 border-b transition-colors ${
-        home ? "border-transparent bg-bg/60" : "border-line bg-bg/80"
-      } backdrop-blur-xl`}
-    >
-      <nav className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="no-print sticky top-0 z-40 px-3 pt-3 sm:px-4">
+      <nav className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 rounded-full border border-line-strong bg-surface/80 pl-5 pr-2 shadow-[0_10px_40px_-20px_rgb(0_0_0/0.6)] backdrop-blur-xl">
         <Link href="/" className="flex items-center gap-2 text-fg">
           <Logo />
           <span className="hidden whitespace-nowrap text-[15px] font-semibold tracking-[-0.02em] min-[400px]:inline">Toc Toc</span>

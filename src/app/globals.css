@@ -9,39 +9,41 @@
  */
 :root,
 [data-theme="dark"] {
-  --bg: #0a0a09;
-  --surface: #121211;
-  --surface-2: #1a1a18;
+  --bg: #050507;
+  --surface: #0e0e14;
+  --surface-2: #16161e;
   --grout: #050505;
-  --line: rgb(237 237 232 / 0.09);
-  --line-strong: rgb(237 237 232 / 0.2);
-  --fg: #ededE8;
-  --muted: #8f8f88;
-  --dim: #7a7a73;
-  --accent: #3ef0e0;
+  --line: rgb(244 244 247 / 0.09);
+  --line-strong: rgb(244 244 247 / 0.2);
+  --fg: #f4f4f7;
+  --muted: #9494a6;
+  --dim: #7c7c8c;
+  --accent: #8b6cff;
+  --accent-ink: #050507;
   --ok: #7be495;
   --warn: #f5c451;
   --bad: #ff6b5b;
-  --glow: rgb(62 240 224 / 0.16);
+  --glow: rgb(139 108 255 / 0.18);
   --grain: 0.035;
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --bg: #f3f2ed;
-  --surface: #ebeae4;
-  --surface-2: #e2e1da;
-  --grout: #c4c2b8;
-  --line: rgb(20 20 18 / 0.1);
-  --line-strong: rgb(20 20 18 / 0.22);
-  --fg: #141412;
-  --muted: #5c5c55;
-  --dim: #626259;
-  --accent: #08716b;
+  --bg: #f5f4fb;
+  --surface: #edebf7;
+  --surface-2: #e3e0f3;
+  --grout: #c7c2e6;
+  --line: rgb(20 18 36 / 0.1);
+  --line-strong: rgb(20 18 36 / 0.22);
+  --fg: #171426;
+  --muted: #5c5870;
+  --dim: #666280;
+  --accent: #5a3fe0;
+  --accent-ink: #ffffff;
   --ok: #1a7038;
   --warn: #8a5800;
   --bad: #b42d1b;
-  --glow: rgb(8 113 107 / 0.12);
+  --glow: rgb(90 63 224 / 0.12);
   --grain: 0.025;
   color-scheme: light;
 }
@@ -57,11 +59,13 @@
   --color-muted: var(--muted);
   --color-dim: var(--dim);
   --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-sans-base);
+  --font-mono: var(--font-mono-base);
+  --font-brand: var(--font-brand-base), system-ui, sans-serif;
   --animate-ping-slow: ping-slow 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
   --animate-blink: blink 1.2s steps(2, start) infinite;
 }
@@ -91,7 +95,7 @@ body {
   background: var(--bg);
   transition: background-color 0.25s ease, color 0.25s ease;
   color: var(--fg);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-sans-base), system-ui, sans-serif;
   font-feature-settings: "ss01", "cv11";
   -webkit-tap-highlight-color: transparent;
 }
@@ -109,7 +113,7 @@ body::before {
 
 ::selection {
   background: var(--accent);
-  color: #000;
+  color: var(--accent-ink);
 }
 
 :focus-visible {
@@ -118,18 +122,32 @@ body::before {
 }
 
 @utility eyebrow {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-mono-base), ui-monospace, monospace;
   font-size: 11px;
   line-height: 1.2;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
+/* Titulares en serif ligera, como la página de ConstruThon. */
 @utility display {
-  font-weight: 600;
-  letter-spacing: -0.045em;
-  line-height: 0.92;
+  font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+
+@utility font-serif {
+  font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+}
+
+/* Texto con degradado violeta para la palabra destacada de un titular. */
+@utility text-gradient {
+  background-image: linear-gradient(100deg, color-mix(in srgb, var(--accent) 55%, var(--fg)) 0%, var(--accent) 70%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 @utility tnum {

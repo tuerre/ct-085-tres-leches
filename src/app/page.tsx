@@ -39,7 +39,7 @@ export default function Home() {
             El problema
           </Eyebrow>
           <div className="flex flex-col gap-12">
-            <p className="max-w-4xl text-[clamp(1.9rem,4.6vw,3.6rem)] font-medium leading-[1.04] tracking-[-0.04em]">
+            <p className="max-w-4xl font-serif text-[clamp(2rem,4.8vw,3.8rem)] font-light leading-[1.05] tracking-[-0.03em]">
               Una cerámica despegada <span className="text-muted">no se ve.</span> Se oye. Y cuando se rompe o se
               desprende, <span className="text-muted">ya es tarde.</span>
             </p>
@@ -70,7 +70,7 @@ export default function Home() {
             <h2 className="display text-[clamp(2.6rem,6vw,4.8rem)]">
               Cada loseta,
               <br />
-              <span className="text-muted">un resultado.</span>
+              <span className="text-gradient">un resultado.</span>
             </h2>
             <p className="max-w-md text-[15px] leading-relaxed text-muted">
               El recorrido va en zigzag, loseta por loseta. Lo que suena distinto se marca con icono y texto, no solo
@@ -85,7 +85,7 @@ export default function Home() {
       </section>
 
       {/* ---------- Cómo funciona ---------- */}
-      <section className="border-t border-line py-24 sm:py-32">
+      <section className="dot-grid border-t border-line py-24 sm:py-32">
         <Wrap>
           <div className="mb-12 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex flex-col gap-5">
@@ -93,7 +93,7 @@ export default function Home() {
               <h2 className="display text-[clamp(2.6rem,6vw,4.8rem)]">
                 Tres pasos.
                 <br />
-                <span className="text-muted">Un mapa.</span>
+                <span className="text-gradient">Un mapa.</span>
               </h2>
             </div>
             <p className="max-w-sm text-sm leading-relaxed text-muted">
@@ -107,9 +107,9 @@ export default function Home() {
                 key={s.n}
                 className="flex min-h-64 flex-col justify-between rounded-2xl border border-line bg-surface/60 p-6 transition-colors hover:border-line-strong"
               >
-                <span className="tnum font-mono text-sm text-accent">{s.n}</span>
+                <span className="tnum inline-flex h-9 w-9 items-center justify-center rounded-full border border-accent/40 bg-accent/10 font-mono text-xs text-accent">{s.n}</span>
                 <div>
-                  <h3 className="text-3xl font-semibold tracking-[-0.04em]">{s.title}</h3>
+                  <h3 className="font-serif text-4xl font-light tracking-[-0.03em]">{s.title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted">{s.body}</p>
                 </div>
               </li>
@@ -186,7 +186,7 @@ export default function Home() {
               <h2 className="display text-[clamp(2.8rem,8vw,6.5rem)]">
                 Golpea la
                 <br />
-                primera loseta<span className="text-accent">.</span>
+                <span className="text-gradient">primera loseta.</span>
               </h2>
               <ButtonLink href="/inspeccion" className="lg:min-w-64">
                 Iniciar inspección
