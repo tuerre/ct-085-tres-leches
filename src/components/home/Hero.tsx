@@ -13,6 +13,7 @@ import { useInView } from "@/hooks/useInView";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
 import { extractFeatures } from "@/lib/audio/features";
+import { playSynthTap } from "@/lib/audio/play";
 import { firmTap, hollowTap, SR } from "@/lib/audio/synth";
 import type { Kind } from "./HeroScene";
 
@@ -33,24 +34,6 @@ function hasWebGL() {
   return webgl;
 }
 const noop = () => () => {};
-
-let audioCtx: AudioContext | null = null;
-/** Reproduce un golpe sintético (solo tras un gesto de la persona). */
-function playTap(kind: Kind, seed: number) {
-  try {
-    audioCtx ??= new AudioContext();
-    void audioCtx.resume();
-    const data = kind === "firme" ? firmTap(seed, 0.6) : hollowTap(seed, 0.6);
-    const buf = audioCtx.createBuffer(1, data.length, SR);
-    buf.copyToChannel(new Float32Array(data), 0);
-    const src = audioCtx.createBufferSource();
-    src.buffer = buf;
-    src.connect(audioCtx.destination);
-    src.start();
-  } catch {
-    /* sin audio: la animación sigue funcionando */
-  }
-}
 
 const kHz = (hz: number) => (hz >= 1000 ? `${(hz / 1000).toFixed(1).replace(".", ",")} kHz` : `${hz.toFixed(0)} Hz`);
 
@@ -74,7 +57,7 @@ export function Hero() {
 
   const seed = useRef(2);
   const tap = useCallback((k: Kind) => {
-    playTap(k, seed.current++); // fuera del setState: en desarrollo los updaters se ejecutan dos veces
+    playSynthTap(k, seed.current++); // fuera del setState: en desarrollo los updaters se ejecutan dos veces
     setTaps((t) => ({ ...t, [k]: t[k] + 1 }));
     setLast(k);
   }, []);
