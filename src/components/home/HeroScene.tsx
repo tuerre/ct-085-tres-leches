@@ -42,9 +42,12 @@ function ResponsiveCamera() {
     const aspect = size.width / size.height;
     // Más lejos en pantallas angostas (que entren las dos) y también en las muy
     // anchas (que quede aire para el titular y los paneles).
-    const dist = aspect < 0.8 ? 10 : aspect < 1.2 ? 8.6 : aspect < 1.5 ? 7.8 : 8.6;
+    const dist = aspect < 0.8 ? 10 : aspect < 1.2 ? 8.6 : aspect < 1.5 ? 9.6 : 9.4;
     camera.position.set(0, dist * 0.36, dist);
-    camera.lookAt(0, aspect >= 1.2 ? 0.05 : -0.1, 0);
+    // En escritorio el lienzo ocupa todo el hero: mirar más arriba baja las
+    // probetas en pantalla y las aleja del titular (menos en pantallas casi
+    // cuadradas, donde los paneles de abajo quedan más cerca).
+    camera.lookAt(0, aspect >= 1.5 ? 0.5 : aspect >= 1.2 ? 0.3 : -0.1, 0);
   }, [camera, size]);
   return null;
 }
