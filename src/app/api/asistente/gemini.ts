@@ -83,7 +83,15 @@ export async function askGemini(input: AssistantInput): Promise<unknown> {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: "user", parts: [{ text: `Datos de la inspección (JSON):\n${JSON.stringify(input)}` }] }],
-        generationConfig: { temperature: 0.2, responseMimeType: "application/json", responseSchema: SCHEMA },
+        generationConfig: {
+          // Razonamiento bajo: la tarea está acotada por reglas y esquema, y con el
+          // nivel por defecto a veces tardaba más de 30 s (en la demo en vivo eso
+          // obligaba a caer a la revisión sin IA).
+          thinkingConfig: { thinkingLevel: "low" },
+          temperature: 0.2,
+          responseMimeType: "application/json",
+          responseSchema: SCHEMA,
+        },
       }),
       signal: AbortSignal.timeout(30_000),
     },
