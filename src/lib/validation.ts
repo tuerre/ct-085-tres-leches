@@ -1,0 +1,108 @@
+/**
+ * Validación de precisión con losetas reales. Solo usa resultados medidos:
+ * la persona indica la condición real y graba golpes; aquí se cuentan aciertos.
+ *
+ * Criterio de acierto:
+ *   firme → "similar"  ·  hueca → "distinto".
+ *   "dudoso" no es acierto ni error: se reporta aparte (la app pidió revisar).
+ */
+import type { Verdict } from "./audio/classify";
+
+export type Truth = "firme" | "hueca";
+
+export interface ValidationSample {
+  n: number;
+  truth: Truth;
+  /** Veredicto con la calibración completa (firme + hueca si existe). */
+  verdict: Verdict;
+  /** Veredicto usando solo la referencia firme (para comparar los dos modos). */
+  verdictFirmOnly: Verdict;
+  distFirm: number;
+  distHollow?: number;
+  ratio?: number;
+  dominantHz: number;
+  centroidHz: number;
+  decayMs: number;
+  lowBandRatio: number;
+  peak: number;
+  snrDb: number;
+  time: string;
+}
+
+export const VALIDATION_GOAL = { perClass: 20, accuracy: 0.8 };
+
+export type Matrix = Record<Truth, Record<Verdict, number>>;
+
+export interface ValidationSummary {
+  matrix: Matrix;
+  total: number;
+  perTruth: Record<Truth, number>;
+  /** Aciertos / golpes con decisión (sin dudosos). null si no hay datos. */
+  accuracyDecided: number | null;
+  /** Aciertos / todos los golpes (dudoso cuenta como no acierto). */
+  accuracyAll: number | null;
+  dudosoRate: number | null;
+  /** Huecas que la app dijo "similar": el error más importante (se escapa un problema). */
+  missedHollow: number;
+  /** Firmes que la app dijo "distinto": falsa alarma. */
+  falseAlarms: number;
+  goalReached: boolean;
+}
+
+const empty = (): Record<Verdict, number> => ({ similar: 0, dudoso: 0, distinto: 0 });
+
+export function summarize(
+  samples: ValidationSample[],
+  pick: (s: ValidationSample) => Verdict = (s) => s.verdict,
+): ValidationSummary {
+  const matrix: Matrix = { firme: empty(), hueca: empty() };
+  for (const s of samples) matrix[s.truth][pick(s)]++;
+  const correct = matrix.firme.similar + matrix.hueca.distinto;
+  const dudoso = matrix.firme.dudoso + matrix.hueca.dudoso;
+  const total = samples.length;
+  const decided = total - dudoso;
+  const perTruth = {
+    firme: matrix.firme.similar + matrix.firme.dudoso + matrix.firme.distinto,
+    hueca: matrix.hueca.similar + matrix.hueca.dudoso + matrix.hueca.distinto,
+  };
+  const accuracyDecided = decided > 0 ? correct / decided : null;
+  return {
+    matrix,
+    total,
+    perTruth,
+    accuracyDecided,
+    accuracyAll: total > 0 ? correct / total : null,
+    dudosoRate: total > 0 ? dudoso / total : null,
+    missedHollow: matrix.hueca.similar,
+    falseAlarms: matrix.firme.distinto,
+    goalReached:
+      perTruth.firme >= VALIDATION_GOAL.perClass &&
+      perTruth.hueca >= VALIDATION_GOAL.perClass &&
+      total > 0 &&
+      correct / total >= VALIDATION_GOAL.accuracy,
+  };
+}
+
+const CSV_COLUMNS: Array<keyof ValidationSample> = [
+  "n",
+  "time",
+  "truth",
+  "verdict",
+  "verdictFirmOnly",
+  "distFirm",
+  "distHollow",
+  "ratio",
+  "dominantHz",
+  "centroidHz",
+  "decayMs",
+  "lowBandRatio",
+  "peak",
+  "snrDb",
+];
+
+export function toCsv(samples: ValidationSample[]): string {
+  const fmt = (v: unknown) =>
+    v === undefined || v === null ? "" : typeof v === "number" ? String(Math.round(v * 1000) / 1000) : String(v);
+  const rows = samples.map((s) => CSV_COLUMNS.map((c) => fmt(s[c])).join(","));
+  return [CSV_COLUMNS.join(","), ...rows].join("\n");
+}

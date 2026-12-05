@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+/*
+ * Toc Toc — sistema visual "instrumento de medición".
+ * Negro cálido, blanco como color de acción, cian SOLO para la señal en vivo.
+ * Verde / ámbar / rojo solo en resultados, siempre con icono y texto.
+ */
+@theme inline {
+  --color-bg: #0a0a09;
+  --color-surface: #111110;
+  --color-surface-2: #181816;
+  --color-grout: #050505;
+  --color-line: rgb(237 237 232 / 0.08);
+  --color-line-strong: rgb(237 237 232 / 0.18);
+  --color-fg: #ededE8;
+  --color-muted: #8a8a83;
+  --color-dim: #55554f;
+  --color-accent: #3ef0e0;
+  --color-ok: #7be495;
+  --color-warn: #f5c451;
+  --color-bad: #ff6b5b;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --animate-ping-slow: ping-slow 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-blink: blink 1.2s steps(2, start) infinite;
+}
+
+@keyframes ping-slow {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  80%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+html {
+  color-scheme: dark;
+  background: var(--color-bg);
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-feature-settings: "ss01", "cv11";
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Grano sutil para que el negro no se vea plano. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+::selection {
+  background: var(--color-accent);
+  color: #000;
+}
+
+:focus-visible {
+  outline: 1.5px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+@utility eyebrow {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+@utility display {
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Retícula de puntos de fondo (como papel milimetrado de instrumento). */
+@utility dot-grid {
+  background-image: radial-gradient(rgb(237 237 232 / 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Vista de impresión del reporte (Exportar a PDF). */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  body::before,
+  .no-print {
+    display: none !important;
+  }
+}
