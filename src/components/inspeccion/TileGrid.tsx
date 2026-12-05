@@ -50,12 +50,12 @@ export function TileGrid({ tiles, cols, selectedId, onSelect, showDecision = tru
               aria-label={`${t.id}: ${label}${decision ? `, ${decision.toLowerCase()} por la persona` : ""}`}
               aria-selected={selected}
               className={`group relative aspect-square min-h-11 overflow-hidden text-left transition-colors ${
-                t.excluded ? "bg-bg" : "bg-surface-2 hover:bg-[#1f1f1c]"
+                t.excluded ? "bg-bg" : "bg-surface-2 hover:bg-surface"
               } ${t.decision === "descartada" ? "opacity-50" : ""}`}
               style={
                 t.excluded
-                  ? { backgroundImage: "repeating-linear-gradient(135deg, transparent 0 6px, rgb(255 255 255 / 0.04) 6px 7px)" }
-                  : { boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 -1px 0 rgb(0 0 0 / 0.4)" }
+                  ? { backgroundImage: "repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--fg) 8%, transparent) 6px 7px)" }
+                  : { boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 -1px 0 rgb(0 0 0 / 0.22)" }
               }
             >
               {!t.excluded && <span aria-hidden className={`absolute inset-0 ${ui.bg}`} />}

@@ -8,15 +8,20 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { rgbTriplet, themeColor, useTheme } from "@/hooks/useTheme";
 
 export type PulseTone = "accent" | "ok" | "warn" | "bad";
 
-const TONES: Record<PulseTone, string> = {
-  accent: "62, 240, 224",
-  ok: "123, 228, 149",
-  warn: "245, 196, 81",
-  bad: "255, 107, 91",
-};
+/** Colores "r, g, b" del tema actual para el canvas (se releen al cambiar de tema). */
+function readTones(): Record<PulseTone | "fg", string> {
+  return {
+    accent: rgbTriplet(themeColor("accent")),
+    ok: rgbTriplet(themeColor("ok")),
+    warn: rgbTriplet(themeColor("warn")),
+    bad: rgbTriplet(themeColor("bad")),
+    fg: rgbTriplet(themeColor("fg")),
+  };
+}
 
 interface Props {
   analyser: AnalyserNode | null;
@@ -58,6 +63,7 @@ export function LiveRipples({
   const rings = useRef<Ring[]>([]);
   const lastPulse = useRef(pulse);
   const reduced = useReducedMotion();
+  const [theme] = useTheme();
   const [px, setPx] = useState(size);
 
   // Tamaño responsivo: el sonar ocupa el ancho disponible hasta `size`.
@@ -72,8 +78,9 @@ export function LiveRipples({
   useEffect(() => {
     if (pulse !== lastPulse.current) {
       lastPulse.current = pulse;
-      rings.current.push({ r: px * 0.07, alpha: 1, rgb: TONES[pulseTone], width: 2 });
-      rings.current.push({ r: px * 0.04, alpha: 0.6, rgb: TONES[pulseTone], width: 1 });
+      const tone = readTones()[pulseTone];
+      rings.current.push({ r: px * 0.07, alpha: 1, rgb: tone, width: 2 });
+      rings.current.push({ r: px * 0.04, alpha: 0.6, rgb: tone, width: 1 });
     }
   }, [pulse, pulseTone, px]);
 
@@ -96,6 +103,7 @@ export function LiveRipples({
       tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
+    const TONES = readTones();
     const data = analyser ? new Float32Array(analyser.fftSize) : null;
     const history: number[] = new Array(120).fill(0);
     let level = 0;
@@ -126,7 +134,7 @@ export function LiveRipples({
       ctx.clearRect(0, 0, px, px);
 
       // Cruz de referencia con hueco al centro.
-      ctx.strokeStyle = "rgba(237,237,232,0.07)";
+      ctx.strokeStyle = `rgba(${TONES.fg}, 0.08)`;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(c - R * 0.86, c);
@@ -155,7 +163,7 @@ export function LiveRipples({
         const major = i % 6 === 0;
         const len = major ? 9 : 4;
         const on = i < lit;
-        ctx.strokeStyle = on ? `rgba(${TONES.accent}, ${0.45 + 0.55 * (i / TICKS)})` : "rgba(237,237,232,0.16)";
+        ctx.strokeStyle = on ? `rgba(${TONES.accent}, ${0.45 + 0.55 * (i / TICKS)})` : `rgba(${TONES.fg}, 0.18)`;
         ctx.lineWidth = major ? 1.4 : 1;
         ctx.beginPath();
         ctx.moveTo(c + Math.cos(a) * (R - len), c + Math.sin(a) * (R - len));
@@ -192,7 +200,7 @@ export function LiveRipples({
       ctx.beginPath();
       ctx.arc(c, c, core * 2.2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "#ededE8";
+      ctx.fillStyle = `rgb(${TONES.fg})`;
       ctx.beginPath();
       ctx.arc(c, c, 2.5, 0, Math.PI * 2);
       ctx.fill();
@@ -200,7 +208,7 @@ export function LiveRipples({
       // Traza tipo sismógrafo.
       if (tctx) {
         tctx.clearRect(0, 0, px, traceH);
-        tctx.strokeStyle = "rgba(237,237,232,0.08)";
+        tctx.strokeStyle = `rgba(${TONES.fg}, 0.1)`;
         tctx.beginPath();
         tctx.moveTo(0, traceH - 0.5);
         tctx.lineTo(px, traceH - 0.5);
@@ -221,7 +229,7 @@ export function LiveRipples({
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [analyser, px, reduced]);
+  }, [analyser, px, reduced, theme]);
 
   return (
     <div ref={wrapRef} className="w-full">

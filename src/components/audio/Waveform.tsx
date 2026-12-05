@@ -7,6 +7,8 @@ interface Props {
   /** Normaliza cada señal a su pico para comparar forma, no fuerza del golpe. */
   normalize?: boolean;
   label?: string;
+  /** Color CSS de la señal principal (por defecto el acento del tema). */
+  color?: string;
 }
 
 const COLS = 160;
@@ -41,7 +43,7 @@ function toPath(cols: Array<[number, number]>, h: number) {
   return `M${top.join(" L")} L${bottom.join(" L")} Z`;
 }
 
-export function Waveform({ samples, reference, height = 72, normalize = true, label }: Props) {
+export function Waveform({ samples, reference, height = 72, normalize = true, label, color = "var(--accent)" }: Props) {
   return (
     <svg
       viewBox={`0 0 ${COLS} ${height}`}
@@ -51,11 +53,9 @@ export function Waveform({ samples, reference, height = 72, normalize = true, la
       role="img"
       aria-label={label ?? "Forma de onda del golpe"}
     >
-      <line x1="0" x2={COLS} y1={height / 2} y2={height / 2} stroke="rgba(255,255,255,0.08)" />
-      {reference && (
-        <path d={toPath(envelope(reference, normalize), height)} fill="rgba(255,255,255,0.18)" />
-      )}
-      <path d={toPath(envelope(samples, normalize), height)} fill="rgba(46,230,240,0.75)" />
+      <line x1="0" x2={COLS} y1={height / 2} y2={height / 2} style={{ stroke: "var(--line)" }} />
+      {reference && <path d={toPath(envelope(reference, normalize), height)} style={{ fill: "var(--fg)", fillOpacity: 0.2 }} />}
+      <path d={toPath(envelope(samples, normalize), height)} style={{ fill: color, fillOpacity: 0.8 }} />
     </svg>
   );
 }

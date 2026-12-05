@@ -23,7 +23,7 @@ export function PostureTip({ compact = false }: { compact?: boolean }) {
         <path d="M46 30v12" strokeDasharray="2 3" />
         <path d="M14 12l14 32" strokeWidth="2" />
         <circle cx="28.5" cy="44" r="2" fill="currentColor" />
-        <path d="M22 50a8 8 0 0113 0" stroke="#3ef0e0" />
+        <path d="M22 50a8 8 0 0113 0" style={{ stroke: "var(--accent)" }} />
       </svg>
       <ul className="flex flex-col gap-1.5 text-sm">
         {tips.map(([k, v]) => (

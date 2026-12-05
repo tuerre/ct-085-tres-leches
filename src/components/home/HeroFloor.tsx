@@ -50,7 +50,7 @@ export function HeroFloor() {
     <div ref={root} className="relative flex flex-col gap-6">
       <div className="relative mx-auto aspect-[4/3] w-full max-w-[560px]" style={{ perspective: "1100px" }}>
         <div
-          className="absolute inset-[8%_6%] grid gap-[4px] bg-grout p-[4px] shadow-[0_60px_80px_-30px_rgb(0_0_0/0.9)]"
+          className="absolute inset-[8%_6%] grid gap-[4px] bg-grout p-[4px] shadow-[0_60px_80px_-30px_rgb(0_0_0/0.55)]"
           style={{
             gridTemplateColumns: `repeat(${COLS}, 1fr)`,
             transform: "rotateX(56deg) rotateZ(-34deg)",

@@ -34,15 +34,15 @@ export function SpectrumCompare({ tile, firm, hollow, height = 140 }: Props) {
       >
         {TICKS.filter((t) => t >= fMin && t <= fMax).map((t) => (
           <g key={t}>
-            <line x1={x(t)} x2={x(t)} y1={0} y2={height - 12} stroke="rgba(255,255,255,0.06)" />
+            <line x1={x(t)} x2={x(t)} y1={0} y2={height - 12} stroke="var(--line)" />
             <text x={x(t)} y={height - 2} textAnchor="middle" className="fill-dim font-mono" fontSize="8">
               {t >= 1000 ? `${t / 1000}k` : t}
             </text>
           </g>
         ))}
-        {hollow && <path d={path(hollow)} fill="none" stroke="var(--color-bad)" strokeOpacity={0.8} strokeDasharray="4 3" strokeWidth={1.2} />}
-        {firm && <path d={path(firm)} fill="none" stroke="var(--color-fg)" strokeOpacity={0.45} strokeWidth={1.2} />}
-        <path d={path(tile)} fill="none" stroke="var(--color-accent)" strokeWidth={1.6} />
+        {hollow && <path d={path(hollow)} fill="none" stroke="var(--bad)" strokeOpacity={0.8} strokeDasharray="4 3" strokeWidth={1.2} />}
+        {firm && <path d={path(firm)} fill="none" stroke="var(--fg)" strokeOpacity={0.45} strokeWidth={1.2} />}
+        <path d={path(tile)} fill="none" stroke="var(--accent)" strokeWidth={1.6} />
       </svg>
       <figcaption className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
         <span className="flex items-center gap-1.5">
