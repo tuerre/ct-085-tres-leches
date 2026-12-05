@@ -8,13 +8,14 @@
  *  - Decisión de la persona (confirmar / descartar) y notas.
  */
 import { useMemo } from "react";
-import { GROUP_LABELS, GROUPS, type Group } from "@/lib/audio/classify";
+import { GROUP_LABELS, type Group } from "@/lib/audio/classify";
 import { expandAudio } from "@/lib/audio/compact";
 import type { HitFeatures } from "@/lib/audio/features";
 import { playCompact } from "@/lib/audio/play";
-import type { CompactAudio, Inspection, Tile, UserDecision } from "@/lib/types";
+import { CORNER_LABELS, type CompactAudio, type Inspection, type Tile, type UserDecision } from "@/lib/types";
 import { Waveform } from "@/components/audio/Waveform";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { demoRetake } from "@/lib/demo";
 import { Panel } from "@/components/ui/kit";
 import { CONFIDENCE_LABEL, VERDICT_UI, VerdictBadge, VerdictIcon } from "@/components/inspeccion/verdict";
 import { SpectrumCompare } from "./SpectrumCompare";
@@ -37,11 +38,7 @@ const ROWS: Array<{ group: Group; unit: string; get?: (f: HitFeatures) => number
   { group: "mfcc", unit: "" },
 ];
 
-function meanSd(values: number[]) {
-  const m = values.reduce((a, b) => a + b, 0) / values.length;
-  const sd = values.length > 1 ? Math.sqrt(values.reduce((a, b) => a + (b - m) ** 2, 0) / (values.length - 1)) : 0;
-  return { m, sd };
-}
+const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
 
 export function TileDetail({ inspection, tile, onChange, onClose }: Props) {
   const r = tile.result;
@@ -137,17 +134,17 @@ export function TileDetail({ inspection, tile, onChange, onClose }: Props) {
               <tr className="text-left font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
                 <th className="border-b border-line py-2 pr-3 font-normal">Característica</th>
                 <th className="border-b border-line py-2 pr-3 text-right font-normal">Loseta</th>
-                <th className="border-b border-line py-2 pr-3 text-right font-normal">Firme (media ± sd)</th>
+                <th className="border-b border-line py-2 pr-3 text-right font-normal">Firme (promedio)</th>
                 {hollowHits.length > 0 && <th className="border-b border-line py-2 pr-3 text-right font-normal">Hueca (media)</th>}
-                <th className="border-b border-line py-2 text-right font-normal">Desvío vs firme</th>
+                <th className="border-b border-line py-2 text-right font-normal">Diferencia</th>
               </tr>
             </thead>
             <tbody className="tnum font-mono">
               {ROWS.map(({ group, unit, get, fmt }) => {
                 const z = r.z[group] ?? 0;
                 const far = Math.abs(z) >= 2;
-                const f = meanSd(firmHits.map((h) => (get ? get(h) : 0)));
-                const hm = hollowHits.length ? meanSd(hollowHits.map((h) => (get ? get(h) : 0))).m : null;
+                const f = mean(firmHits.map((h) => (get ? get(h) : 0)));
+                const hm = hollowHits.length ? mean(hollowHits.map((h) => (get ? get(h) : 0))) : null;
                 return (
                   <tr key={group}>
                     <th className="border-b border-line py-2 pr-3 text-left font-sans font-normal text-muted">{GROUP_LABELS[group]}</th>
@@ -155,14 +152,13 @@ export function TileDetail({ inspection, tile, onChange, onClose }: Props) {
                       {get && fmt ? `${fmt(get(med))} ${unit}` : "—"}
                     </td>
                     <td className="border-b border-line py-2 pr-3 text-right text-muted">
-                      {get && fmt && firmHits.length ? `${fmt(f.m)} ± ${fmt(f.sd)}` : "—"}
+                      {get && fmt && firmHits.length ? `${fmt(f)} ${unit}` : "—"}
                     </td>
                     {hollowHits.length > 0 && (
-                      <td className="border-b border-line py-2 pr-3 text-right text-muted">{get && fmt && hm != null ? fmt(hm) : "—"}</td>
+                      <td className="border-b border-line py-2 pr-3 text-right text-muted">{get && fmt && hm != null ? `${fmt(hm)} ${unit}` : "—"}</td>
                     )}
                     <td className={`border-b border-line py-2 text-right ${far ? "text-warn" : ""}`}>
-                      {z >= 0 && group !== "mfcc" ? "+" : ""}
-                      {z.toFixed(1)} σ{far ? " ▲" : ""}
+                      {Math.abs(z).toFixed(1)}×{far ? " ▲" : ""}
                     </td>
                   </tr>
                 );
@@ -171,8 +167,9 @@ export function TileDetail({ inspection, tile, onChange, onClose }: Props) {
           </table>
         </div>
         <p className="text-[12px] leading-relaxed text-muted">
-          «Desvío» = cuántas desviaciones estándar de la referencia firme se aleja este golpe (escala logarítmica en
-          frecuencias y decaimiento). ▲ marca los que superan 2σ. Grupos usados: {GROUPS.length}.
+          «Diferencia» = cuántas veces la variación normal de la referencia firme se aleja este golpe; ▲ desde 2×.
+          Con pocos golpes esa variación sale casi cero, así que se usa un mínimo (por ejemplo, 8 % en la frecuencia
+          dominante): por eso la cuenta no sale solo de los promedios. Las frecuencias se comparan en proporción.
         </p>
       </div>
 
@@ -194,6 +191,35 @@ export function TileDetail({ inspection, tile, onChange, onClose }: Props) {
           ))}
         </ol>
         {!r.agreement && <p className="text-sm text-warn">Los golpes se contradicen: conviene repetir la medición.</p>}
+      </div>
+
+      {/* Esquinas: detectan una loseta despegada solo en parte. */}
+      <div className="flex flex-col gap-2">
+        <p className="eyebrow">Esquinas</p>
+        {tile.corners ? (
+          <ul className="grid max-w-sm grid-cols-2 gap-2">
+            {tile.corners.points.map((p) => (
+              <li key={p.pos} className={`flex flex-col gap-1 border p-2.5 ${VERDICT_UI[p.verdict].border}`}>
+                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{CORNER_LABELS[p.pos]}</span>
+                <span className={`flex items-center gap-1.5 text-sm ${VERDICT_UI[p.verdict].text}`}>
+                  <VerdictIcon verdict={p.verdict} className="h-3.5 w-3.5" />
+                  {VERDICT_UI[p.verdict].short}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">Sin golpear. El centro puede sonar bien y tener una esquina despegada.</p>
+        )}
+        {inspection.isDemo ? (
+          <Button variant="secondary" size="md" className="self-start" onClick={() => onChange(demoRetake(inspection, tile.id, "esquinas").tiles.find((t) => t.id === tile.id)!)}>
+            Simular esquinas (datos de prueba)
+          </Button>
+        ) : (
+          <ButtonLink href={`/inspeccion?id=${inspection.id}&loseta=${tile.id}&puntos=esquinas`} variant="secondary" size="md" className="self-start">
+            {tile.corners ? "Repetir esquinas" : "Golpear las esquinas"}
+          </ButtonLink>
+        )}
       </div>
 
       {/* La decisión final es de la persona. */}

@@ -34,6 +34,8 @@ interface Props {
   /** Recibe solo los golpes válidos y no atípicos. */
   onDone: (hits: DetectedHit[]) => void;
   onSkip?: () => void;
+  /** «No sé cuál está firme»: abre la referencia asistida. */
+  onAssist?: () => void;
   index?: string;
 }
 
@@ -43,7 +45,7 @@ const LEVEL_TEXT = {
   irregular: "Referencia irregular: los golpes varían mucho",
 };
 
-export function CalibrationStep({ kind, engine, noiseRms, onDone, onSkip, index }: Props) {
+export function CalibrationStep({ kind, engine, noiseRms, onDone, onSkip, onAssist, index }: Props) {
   const [hits, setHits] = useState<DetectedHit[]>([]);
   const [rejected, setRejected] = useState<DetectedHit["status"] | null>(null);
   const [pulse, setPulse] = useState(0);
@@ -125,6 +127,11 @@ export function CalibrationStep({ kind, engine, noiseRms, onDone, onSkip, index 
       }
     >
       {kind === "firme" && <PostureTip />}
+      {onAssist && (
+        <button type="button" onClick={onAssist} className="self-start border border-line-strong px-3 py-2.5 text-sm hover:border-fg/50">
+          No sé cuál está firme →
+        </button>
+      )}
       {engine ? (
         <LiveRipples analyser={engine.analyser} pulse={pulse} size={260} />
       ) : (

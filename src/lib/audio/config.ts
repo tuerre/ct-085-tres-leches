@@ -80,6 +80,8 @@ export const AUDIO_CONFIG = {
    * referencia, se aleja más que esta distancia (en desviaciones).
    */
   referenceOutlier: 3.5,
+  /** Referencia asistida: distancia máxima entre dos losetas para decir que suenan parecido. */
+  assistedMaxDistance: 2.8,
 
   // ---------- Características ----------
   /** Bandas de energía (Hz). Se reporta la fracción de energía en cada una. */

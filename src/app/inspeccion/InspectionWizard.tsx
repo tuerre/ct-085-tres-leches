@@ -6,7 +6,8 @@
  *
  * Modo archivo: sin micrófono se puede seguir subiendo grabaciones (se salta
  * la medición de ruido; cada archivo estima su propio ruido de fondo).
- * Parámetros: ?id=… abre esa inspección; ?loseta=B3 la deja seleccionada al escanear.
+ * Parámetros: ?id=… abre esa inspección; ?loseta=B3 la deja seleccionada al escanear;
+ * &puntos=centro|esquinas abre el golpeo dirigido de esa loseta.
  */
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -14,6 +15,8 @@ import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { MicPermission, NoiseCheck, type NoiseResult } from "@/components/audio/MicSetup";
 import { CalibrationStep } from "@/components/inspeccion/CalibrationStep";
 import { ScanStep } from "@/components/inspeccion/ScanStep";
+import { RetakeStep } from "@/components/inspeccion/RetakeStep";
+import { AssistedReference } from "@/components/inspeccion/AssistedReference";
 import { Button } from "@/components/ui/Button";
 import { StepShell } from "@/components/ui/StepShell";
 import { Readout } from "@/components/ui/kit";
@@ -49,7 +52,9 @@ export function InspectionWizard() {
   const [fileMode, setFileMode] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [recalibrating, setRecalibrating] = useState(false);
+  const [assisted, setAssisted] = useState(false);
   const [initialTile, setInitialTile] = useState<string | null>(null);
+  const [retake, setRetake] = useState<"centro" | "esquinas" | null>(null);
   const [others, setOthers] = useState<Inspection[]>([]);
   const reduceMotion = useReducedMotion();
 
@@ -65,6 +70,9 @@ export function InspectionWizard() {
     /* eslint-disable react-hooks/set-state-in-effect -- lectura única de localStorage y de la URL al montar */
     setInsp(usable);
     setInitialTile(usable && tile && usable.tiles.some((t) => t.id === tile) ? tile : null);
+    const points = params.get("puntos");
+    if (usable?.firm && (points === "centro" || points === "esquinas") && usable.tiles.some((t) => t.id === tile && !t.excluded))
+      setRetake(points);
     setOthers(listInspections().filter((i) => !i.isDemo));
     setStep(usable ? "inicio" : "crear");
     /* eslint-enable react-hooks/set-state-in-effect */
@@ -96,6 +104,7 @@ export function InspectionWizard() {
     setCurrentId(i.id);
     setInsp(i);
     setInitialTile(null);
+    setRetake(null);
     setStep("inicio");
   };
 
@@ -112,6 +121,7 @@ export function InspectionWizard() {
   const onFirm = (hits: DetectedHit[]) => {
     if (!insp) return;
     persist({ ...insp, firm: buildReferenceSet(hits), hollow: recalibrating ? undefined : insp.hollow });
+    setAssisted(false);
     setStep("hueca");
   };
   const onHollow = (hits: DetectedHit[] | null) => {
@@ -161,13 +171,13 @@ export function InspectionWizard() {
               title={insp.name}
               description={
                 initialTile
-                  ? `Vas a medir de nuevo la loseta ${initialTile}. Activa el micrófono y mide el ruido otra vez; la calibración se conserva.`
+                  ? `Vas a golpear ${retake === "esquinas" ? "las esquinas de" : "de nuevo"} la loseta ${initialTile}. Activa el micrófono y mide el ruido otra vez; la calibración se conserva.`
                   : "Para continuar hay que activar el micrófono y medir el ruido otra vez. La calibración se conserva."
               }
               actions={
                 <>
                   <Button onClick={goMic} arrow>
-                    {initialTile ? `Medir de nuevo ${initialTile}` : "Continuar inspección"}
+                    {initialTile ? (retake === "esquinas" ? `Golpear esquinas de ${initialTile}` : `Medir de nuevo ${initialTile}`) : "Continuar inspección"}
                   </Button>
                   <Button variant="secondary" onClick={() => setStep("crear")}>
                     Nueva inspección
@@ -209,6 +219,7 @@ export function InspectionWizard() {
                 persist(created);
                 setOthers((list) => [created, ...list]);
                 setInitialTile(null);
+                setRetake(null);
                 setNoise(null);
                 setStep(fileMode ? "firme" : engine ? "ruido" : "mic");
               }}
@@ -231,8 +242,11 @@ export function InspectionWizard() {
 
           {step === "ruido" && engine && <NoiseCheck index={idx} engine={engine} onDone={afterNoise} />}
 
-          {step === "firme" && canListen && (
-            <CalibrationStep index={idx} key="firme" kind="firme" engine={engine} noiseRms={noiseRms} onDone={onFirm} />
+          {step === "firme" && canListen && !assisted && (
+            <CalibrationStep index={idx} key="firme" kind="firme" engine={engine} noiseRms={noiseRms} onDone={onFirm} onAssist={() => setAssisted(true)} />
+          )}
+          {step === "firme" && canListen && assisted && (
+            <AssistedReference engine={engine} noiseRms={noiseRms} onDone={onFirm} onBack={() => setAssisted(false)} />
           )}
           {step === "hueca" && canListen && (
             <CalibrationStep
@@ -246,7 +260,22 @@ export function InspectionWizard() {
             />
           )}
 
-          {step === "escanear" && canListen && insp && (
+          {step === "escanear" && canListen && insp && retake && initialTile && (
+            <RetakeStep
+              inspection={insp}
+              tileId={initialTile}
+              points={retake}
+              engine={engine}
+              noiseRms={noiseRms}
+              onChange={persist}
+              onScan={() => {
+                setRetake(null);
+                setInitialTile(null);
+              }}
+            />
+          )}
+
+          {step === "escanear" && canListen && insp && !(retake && initialTile) && (
             <ScanStep
               index={idx}
               inspection={insp}

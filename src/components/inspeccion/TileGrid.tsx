@@ -40,7 +40,8 @@ export function TileGrid({ tiles, cols, selectedId, onSelect, showDecision = tru
           const ui = VERDICT_UI[v];
           const selected = t.id === selectedId;
           const decision = showDecision && t.decision ? (t.decision === "confirmada" ? "Confirmada" : "Descartada") : null;
-          const label = t.excluded ? "No aplica" : ui.label;
+          const badCorner = !t.excluded && !!t.corners?.points.some((p) => p.verdict !== "similar");
+          const label = t.excluded ? "No aplica" : badCorner ? `${ui.label}; una esquina suena distinta` : ui.label;
           return (
             <button
               key={t.id}
@@ -71,6 +72,11 @@ export function TileGrid({ tiles, cols, selectedId, onSelect, showDecision = tru
               {decision && (
                 <span aria-hidden className="absolute right-1 top-1 font-mono text-[9px] leading-none text-fg">
                   {t.decision === "confirmada" ? "CONF" : "DESC"}
+                </span>
+              )}
+              {badCorner && (
+                <span aria-hidden className="absolute bottom-1.5 right-1 border border-bad px-0.5 font-mono text-[8px] leading-tight text-bad">
+                  ESQ
                 </span>
               )}
               {selected && (
