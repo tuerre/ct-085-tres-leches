@@ -58,6 +58,8 @@ export interface AssistantInput {
   frontier: string[];
   /** Qué cambió desde la vuelta anterior (calculado en código, no por la IA). */
   changes: string[];
+  /** Datos de obra que la persona quiso añadir (opcional). Contexto, no medición. */
+  context?: string;
 }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -105,8 +107,11 @@ export function buildAssistantInput(insp: Inspection): AssistantInput {
     clusters,
     frontier: findFrontier(insp, clusters),
     changes: insp.assistant ? describeChanges(insp.assistant.snapshot, insp) : [],
+    context: insp.context?.trim().slice(0, MAX_CONTEXT) || undefined,
   };
 }
+
+export const MAX_CONTEXT = 500;
 
 const badCorners = (t: Tile) => t.corners?.points.filter((p) => p.verdict !== "similar") ?? [];
 
@@ -180,7 +185,7 @@ export function describeChanges(before: Record<string, string> | undefined, insp
 export function pendingRequests(insp: Inspection): RetapRequest[] {
   const a = insp.assistant;
   if (!a) return [];
-  return a.output.repetir.filter((q) => {
+  return (a.output.repetir ?? []).filter((q) => {
     const t = insp.tiles.find((x) => x.id === q.loseta);
     if (!t || t.excluded) return false;
     const done = q.puntos === "esquinas" ? t.corners?.measuredAt : t.result?.measuredAt;
@@ -225,7 +230,8 @@ const RetapSchema = z.object({
   puntos: z.enum(["centro", "esquinas"]),
   motivo: z.string().max(400),
 });
-export type RetapRequest = z.infer<typeof RetapSchema>;
+/** porRegla = lo añadió el código, no la IA (se dice así a la persona). */
+export type RetapRequest = z.infer<typeof RetapSchema> & { porRegla?: boolean };
 
 /** Respuesta esperada del modelo (se valida antes de mostrarla). */
 export const AssistantOutputSchema = z.object({
@@ -286,6 +292,8 @@ function allowedNumbers(input: AssistantInput, cited: Set<string>): number[] {
   if (input.noiseDb !== undefined) out.push(Math.abs(input.noiseDb));
   for (const v of ["similar", "dudoso", "distinto"]) out.push(input.tiles.filter((t) => t.verdict === v).length);
   for (const c of input.clusters) out.push(c.length);
+  // Cifras que escribió la propia persona en el contexto: la IA puede citarlas.
+  for (const raw of input.context?.match(NUMBER) ?? []) out.push(Number(raw.replace(",", ".")));
   const tiles = cited.size ? input.tiles.filter((t) => cited.has(t.id)) : input.tiles;
   for (const t of tiles) {
     for (const m of [t, ...(t.corners ?? [])]) {
@@ -306,8 +314,10 @@ export function inventedNumbers(text: string, input: AssistantInput, extra: stri
     const v = Number(raw.replace(",", "."));
     const decimals = raw.split(/[.,]/)[1]?.length ?? 0;
     if (decimals === 0 && v <= 12) return false; // conteos pequeños: "3 golpes", "5 losetas"
-    const tol = 0.5 * 10 ** -decimals + 0.006;
-    return !allowed.some((a) => Math.abs(a - v) <= tol);
+    const scale = 10 ** decimals;
+    const tol = 0.5 / scale + 0.006;
+    // Vale redondear (18,07 → 18,1) o recortar (18,07 → 18,0): no es inventar.
+    return !allowed.some((a) => Math.abs(a - v) <= tol || Math.floor(a * scale + 1e-6) / scale === v);
   });
 }
 
@@ -414,7 +424,8 @@ export function reviewByRules(input: AssistantInput): AssistantOutput {
   for (const t of input.tiles)
     if (open(t) && t.verdict === "dudoso" && !t.corners)
       repetir.push({ loseta: t.id, puntos: "esquinas", motivo: `${t.id} quedó dudosa: las esquinas dicen si el problema es solo una parte.` });
-  for (const id of input.frontier)
+  // Las reglas investigan los bordes una sola vez; si no, irían pidiendo todo el piso.
+  for (const id of input.tiles.some((t) => t.corners) ? [] : input.frontier)
     repetir.push({ loseta: id, puntos: "esquinas", motivo: `${id} suena bien al centro pero toca una zona sospechosa: conviene mirar sus bordes.` });
   for (const t of input.tiles)
     if (open(t) && !t.agreement) repetir.push({ loseta: t.id, puntos: "centro", motivo: `Los golpes de ${t.id} se contradicen.` });
@@ -434,12 +445,89 @@ export function reviewByRules(input: AssistantInput): AssistantOutput {
     ],
     advertencias: [
       ...(input.isDemo ? ["Son datos de prueba."] : []),
+      ...(input.context ? ["La revisión sin IA no interpreta el contexto que escribiste."] : []),
       ...(input.hasHollowRef ? [] : ["No hay referencia hueca: solo se sabe si algo suena distinto a la firme."]),
       ...(input.pending.length ? [`Faltan losetas por medir: ${input.pending.slice(0, 20).join(", ")}.`] : []),
       "«Similar a la referencia» no garantiza que la loseta esté bien pegada.",
     ],
     repetir: repetir.slice(0, MAX_REQUESTS),
   };
+}
+
+/**
+ * Red de seguridad sobre la respuesta ya verificada de la IA:
+ *  - ninguna loseta que suena distinto puede quedar sin prioridad (si el
+ *    verificador quitó la frase de la IA, entra una redactada por regla);
+ *  - la primera investigación siempre incluye una loseta "frontera": suena bien
+ *    al centro pero toca la zona sospechosa, y nadie la volvería a golpear.
+ * Todo lo añadido se declara como regla fija.
+ */
+export function completeReview(
+  review: { output: AssistantOutput; removed: string[] },
+  input: AssistantInput,
+): { output: AssistantOutput; removed: string[] } {
+  const removed = [...review.removed];
+  let { prioridades, repetir } = review.output as { prioridades: AssistantOutput["prioridades"]; repetir: RetapRequest[] };
+
+  const covered = new Set(prioridades.flatMap((p) => p.losetas));
+  const missing = input.tiles
+    .filter((t) => t.decision !== "descartada" && (t.verdict === "distinto" || t.corners?.some((c) => c.verdict === "distinto")))
+    .map((t) => t.id)
+    .filter((id) => !covered.has(id));
+  if (missing.length) {
+    const added = {
+      losetas: missing,
+      motivo: `Suenan distinto a la referencia (al centro o en una esquina): ${list(missing)}.`,
+      accion: "Revisar estas losetas: juntas, fisuras y un segundo golpeo con mazo de goma.",
+    };
+    prioridades = (missing.length > 1 ? [added, ...prioridades] : [...prioridades, added]).slice(0, 12);
+    removed.push(`Se añadió por regla fija la prioridad de ${list(missing)}: la lista de la IA no la cubría.`);
+  }
+
+  const investigated = input.tiles.some((t) => t.corners);
+  const edge = input.frontier[0];
+  if (edge && !investigated && !repetir.some((q) => q.puntos === "esquinas" && input.frontier.includes(q.loseta))) {
+    const added: RetapRequest = {
+      loseta: edge,
+      puntos: "esquinas",
+      motivo: `${edge} suena bien al centro pero toca una zona sospechosa: conviene mirar sus bordes.`,
+      porRegla: true,
+    };
+    repetir = [added, ...repetir].slice(0, MAX_REQUESTS);
+  }
+  // El modelo a veces copia el nombre interno de un campo entre paréntesis.
+  const tidy = (s: string) => s.replace(/\s*\((?:isDemo|distFirm|ratio|agreement|topDiffs|frontier|corners)\)/g, "");
+  const { resumen, patrones, advertencias } = review.output;
+  return {
+    output: { resumen: tidy(resumen), patrones: patrones.map(tidy), advertencias: advertencias.map(tidy), prioridades, repetir },
+    removed,
+  };
+}
+
+export interface Discovery {
+  id: string;
+  /** Posiciones de las esquinas que no suenan como la referencia. */
+  corners: string[];
+  byAI: boolean;
+  motivo: string;
+}
+
+/**
+ * Hallazgos que solo existen porque se investigó: al centro sonaba parecido a la
+ * firme, se pidió golpear sus esquinas y alguna sonó distinto. Sale de las
+ * mediciones y de la traza, no de lo que redacte la IA.
+ */
+export function findDiscoveries(insp: Inspection): Discovery[] {
+  const rounds = insp.assistant?.rounds ?? [];
+  return insp.tiles.flatMap((t) => {
+    const bad = badCorners(t);
+    if (t.excluded || t.result?.verdict !== "similar" || !bad.length) return [];
+    for (const r of rounds) {
+      const q = r.requests.find((x) => x.loseta === t.id && x.puntos === "esquinas");
+      if (q) return [{ id: t.id, corners: bad.map((p) => p.pos), byAI: !q.porRegla && r.model !== RULES_MODEL, motivo: q.motivo }];
+    }
+    return [];
+  });
 }
 
 /** Arma el resultado que se guarda, agregando la vuelta a la traza. */
@@ -510,4 +598,5 @@ export const AssistantInputSchema = z.object({
   clusters: z.array(z.array(z.string().max(8)).max(144)).max(72),
   frontier: z.array(z.string().max(8)).max(144),
   changes: z.array(z.string().max(300)).max(300),
+  context: z.string().max(MAX_CONTEXT).optional(),
 });

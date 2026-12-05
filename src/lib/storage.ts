@@ -11,7 +11,9 @@ const CURRENT = "toctoc:actual:v1";
 function readAll(): Inspection[] {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Inspection[]) : [];
+    const data: unknown = raw ? JSON.parse(raw) : [];
+    // Datos dañados o de otra versión no deben tumbar la app.
+    return Array.isArray(data) ? (data as Inspection[]).filter((i) => i && Array.isArray(i.tiles)) : [];
   } catch {
     return [];
   }

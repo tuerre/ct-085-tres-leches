@@ -46,6 +46,7 @@ export function factsOf(insp: Inspection): Array<[string, string]> {
     ["Referencia hueca", insp.hollow ? `${insp.hollow.hits.length} golpes` : "no se usó: menos certeza"],
     ["Ruido de fondo", insp.noiseDb === undefined ? "no medido" : `${Math.round(insp.noiseDb)} dBFS`],
     ["Origen del audio", [...sources].map((s) => SOURCE[s]).join(", ") || "—"],
+    ...(insp.context ? [["Contexto indicado", insp.context] as [string, string]] : []),
   ];
 }
 

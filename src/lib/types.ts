@@ -89,6 +89,8 @@ export interface Inspection {
   firm?: ReferenceSet;
   hollow?: ReferenceSet;
   tiles: Tile[];
+  /** Datos de obra que la persona añadió para el análisis (opcional). */
+  context?: string;
   /** Último análisis del asistente IA (texto verificado; no cambia veredictos). */
   assistant?: AssistantResult;
 }

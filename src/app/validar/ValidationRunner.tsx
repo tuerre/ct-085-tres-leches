@@ -28,6 +28,8 @@ import { getCurrentInspection } from "@/lib/storage";
 import type { Inspection } from "@/lib/types";
 import {
   byUnit,
+  hitsOf,
+  resultSentence,
   summarize,
   toCsv,
   unitOf,
@@ -48,7 +50,8 @@ interface Saved {
 function load(): Saved {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as Saved;
+    const data = raw ? (JSON.parse(raw) as Saved) : null;
+    if (data && Array.isArray(data.samples)) return data;
   } catch {
     /* ignorar */
   }
@@ -440,11 +443,30 @@ function Results({
   firmOnly: ValidationSummary | null;
 }) {
   const m = summary.matrix;
+  const [copied, setCopied] = useState<string | null>(null);
+  const sentence = resultSentence(summary, unitWord.startsWith("golpe") ? "golpe" : "loseta");
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Eyebrow>{`Resultados · ${summary.total} ${unitWord}`}</Eyebrow>
-        <h2 className="display text-4xl">{summary.goalReached ? "Meta alcanzada." : "Resultados medidos."}</h2>
+        <h2 className="display text-4xl">
+          Acertó {hitsOf(summary)} de {summary.total}.
+        </h2>
+        {summary.goalReached && <p className="text-sm text-ok">Meta alcanzada.</p>}
+        <p className="max-w-2xl text-[15px]">{sentence}</p>
+        <Button
+          variant="secondary"
+          size="md"
+          className="self-start"
+          onClick={() =>
+            navigator.clipboard?.writeText(sentence).then(
+              () => setCopied(sentence),
+              () => setCopied(null),
+            )
+          }
+        >
+          {copied === sentence ? "✓ Copiado" : "Copiar resultado"}
+        </Button>
       </div>
       <div className="grid grid-cols-2 border-y border-line sm:grid-cols-4 [&>*:nth-child(n+2)]:sm:border-l [&>*:nth-child(even)]:border-l [&>*]:border-line">
         <Stat label="Aciertos (todos)" value={pct(summary.accuracyAll)} hint="dudoso cuenta como no acierto" />
