@@ -1,14 +1,15 @@
 /**
- * Primitivas visuales del sistema "instrumento":
- * etiquetas en monoespaciada, marcas de esquina, lecturas numéricas y paneles.
+ * Primitivas visuales: etiquetas, lecturas numéricas y paneles.
+ * Todo usa variables de tema, así que funciona en modo claro y oscuro.
  */
 import type { ReactNode } from "react";
 
-/** Etiqueta superior: "[01] PROBLEMA". */
+/** Etiqueta superior: "■ 01 Problema" (cuadrito, número opcional y texto). */
 export function Eyebrow({ index, children, className = "" }: { index?: string; children: ReactNode; className?: string }) {
   return (
     <p className={`eyebrow flex items-center gap-2 ${className}`}>
-      {index && <span className="text-fg">[{index}]</span>}
+      <span aria-hidden className="h-1.5 w-1.5 shrink-0 bg-accent" />
+      {index && <span className="tnum text-fg">{index}</span>}
       <span>{children}</span>
     </p>
   );
@@ -53,10 +54,10 @@ export function Readout({
   );
 }
 
-/** Panel con borde fino y marcas de esquina. */
-export function Panel({ children, className = "", corners = true }: { children: ReactNode; className?: string; corners?: boolean }) {
+/** Panel: tarjeta redondeada con borde fino. */
+export function Panel({ children, className = "", corners = false }: { children: ReactNode; className?: string; corners?: boolean }) {
   return (
-    <div className={`relative border border-line bg-surface/70 ${className}`}>
+    <div className={`relative rounded-2xl border border-line bg-surface/70 ${className}`}>
       {corners && <Corners className="border-fg/40" size={8} />}
       {children}
     </div>
