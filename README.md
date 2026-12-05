@@ -33,15 +33,10 @@
   5. Confirma o descarta losetas en su detalle; luego **Guardar en PDF**, **Enviar por WhatsApp** o **Preparar acta de observaciones**, donde solo entran como observaciones las losetas que tú confirmaste.
 - **Caso de uso con un piso real:** **Iniciar inspección** → nombre del área y tamaño de la grilla → permiso de micrófono → unos segundos de silencio para medir el ruido → 5 golpes en una loseta que sabes firme (o «No sé cuál está firme»: la app agrupa las que suenan parecido y tú eliges) → loseta hueca conocida (opcional) → 3 golpes por loseta siguiendo el zigzag → reporte. Sin micrófono se pueden subir grabaciones (modo archivo).
 - **Qué hace la solución con la información:** **avisa** qué losetas suenan distinto (con icono y texto, no solo color), **recomienda** qué revisar primero, **guía** la verificación pidiendo golpes dirigidos (centro o esquinas) donde la duda cambia la decisión y **genera** el acta que la persona entrega a la constructora.
-<<<<<<< HEAD
 - **Antes de golpear:** `/guia` es una guía visual (ilustraciones animadas y sonidos de ejemplo) sobre qué herramienta usar, dónde y cómo golpear, el recorrido en zigzag y la diferencia entre una loseta firme y una hueca. En el inicio, la sección «La obra» cuenta con una escena 3D que avanza con el scroll por qué hace falta: un edificio que se arma, un piso que se abre y sus losetas recorridas una a una (simulación ilustrativa).
-- **Otras páginas:** `/validar` mide la precisión con losetas reales de condición conocida (aciertos, errores y matriz de confusión) y `/captura` prueba en el celular que los golpes se detectan bien.
-- **Ejecución local:** Node 20.9 o superior (probado con Node 24).
-=======
 - **Pruebas reales:** además de la demo con datos sintéticos, el equipo probó Toc Toc golpeando losetas reales con el micrófono. Todavía no publicamos una cifra de precisión: para eso falta una medición a escala con losetas de condición comprobada.
 - **Otras páginas:** **Precisión** (`/validar`) cuenta aciertos y errores con losetas reales de condición conocida y permite copiar el resultado y `/captura` prueba en el celular que los golpes se detectan bien.
-- **Ejecución local:** Node 22.12 o superior.
->>>>>>> 2e75bf537a10565507528a04e23af1d6591c6123
+- **Ejecución local:** Node 22.12 o superior (probado con Node 24).
 
   ```bash
   npm install

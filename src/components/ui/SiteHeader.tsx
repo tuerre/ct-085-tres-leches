@@ -10,7 +10,7 @@ const links = [
   { href: "/inspeccion", label: "Inspección", wide: false },
   { href: "/reporte", label: "Reporte", wide: false },
   // Página técnica: en pantallas angostas no entra en la barra.
-  { href: "/validar", label: "Validar", wide: true },
+  { href: "/validar", label: "Precisión", wide: true },
 ];
 
 /** Encabezado ligero: marca, navegación, hora local (escritorio) y tema. */
