@@ -47,11 +47,28 @@ export interface TileResult {
   source: "microfono" | "archivo" | "demo";
 }
 
+export const CORNERS = ["NO", "NE", "SO", "SE"] as const;
+export type CornerPos = (typeof CORNERS)[number];
+export const CORNER_LABELS: Record<CornerPos, string> = {
+  NO: "arriba izquierda",
+  NE: "arriba derecha",
+  SO: "abajo izquierda",
+  SE: "abajo derecha",
+};
+
+/** Golpes en las cuatro esquinas: detectan una loseta despegada solo en parte. No pisan la medición central. */
+export interface CornerCheck {
+  measuredAt: string;
+  source: TileResult["source"];
+  points: Array<{ pos: CornerPos; verdict: Verdict; distFirm: number; ratio?: number; reason: string }>;
+}
+
 export interface Tile {
   id: string;
   row: number;
   col: number;
   result?: TileResult;
+  corners?: CornerCheck;
   decision?: UserDecision;
   note?: string;
   /** "No aplica": loseta que no se puede o no se debe golpear (bajo un mueble, inodoro, desagüe). */

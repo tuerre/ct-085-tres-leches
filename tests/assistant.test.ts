@@ -18,12 +18,13 @@ describe("asistente IA: datos enviados y verificación", () => {
     const out: AssistantOutput = {
       resumen: "La zona B4–C6 suena distinta a la referencia.",
       prioridades: [
-        { losetas: ["C4", "Z9"], motivo: "C4: distancia 15.6 a la firme.", accion: "Golpear con mazo de goma." },
+        { losetas: ["C4", "Z9"], motivo: "C4 suena distinta.", accion: "Golpear con mazo de goma." },
         { losetas: ["A1"], motivo: "A1 está segura.", accion: "Nada." },
         { losetas: ["Q7"], motivo: "Inventada.", accion: "—" },
       ],
-      patrones: ["Las losetas B4, B5, C4, C5 y C6 forman un grupo.", "La loseta K11 suena rara."],
+      patrones: ["Las losetas B4, B5, C4, C5 y C6 forman un grupo.", "La loseta K11 suena rara.", "El resto es seguro."],
       advertencias: ["Son datos de prueba."],
+      repetir: [],
     };
     const { output, removed } = verifyOutput(out, input);
     expect(output.prioridades).toHaveLength(1);
@@ -31,6 +32,7 @@ describe("asistente IA: datos enviados y verificación", () => {
     expect(output.patrones).toHaveLength(1);
     expect(output.resumen).toContain("B4");
     expect(removed.some((r) => r.includes("seguro"))).toBe(true);
+    expect(removed.some((r) => r.includes("similar"))).toBe(true);
     expect(removed.some((r) => r.includes("K11"))).toBe(true);
   });
 

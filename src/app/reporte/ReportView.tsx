@@ -144,7 +144,15 @@ export function ReportView() {
         {tile && <TileDetail inspection={insp} tile={tile} onChange={updateTile} onClose={close} />}
       </div>
 
-      <AssistantPanel inspection={insp} onResult={saveAssistant} onOpenTile={open} />
+      <AssistantPanel
+        inspection={insp}
+        onResult={saveAssistant}
+        onOpenTile={open}
+        onChange={(next) => {
+          setInsp(next);
+          setSaveError(!saveInspection(next));
+        }}
+      />
 
       {findings.length > 0 && (
         <section className="flex flex-col">

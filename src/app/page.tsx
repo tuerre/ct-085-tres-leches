@@ -140,13 +140,13 @@ export default function Home() {
             <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface/60 p-6">
               <span className="eyebrow !text-accent">Asistente IA</span>
               <p className="text-2xl font-medium leading-tight tracking-[-0.03em]">
-                Explica. Detecta patrones y prioriza qué revisar primero.
+                Investiga. Prioriza y pide volver a golpear donde tiene dudas.
               </p>
               <ul className="mt-auto flex flex-col gap-1.5 text-sm text-muted">
                 <li>Lee el mapa y las métricas ya medidas</li>
                 <li>Prioriza las zonas contiguas sospechosas</li>
-                <li>Cita la loseta y el valor en cada afirmación</li>
-                <li>No inventa mediciones ni declara «seguro»</li>
+                <li>Pide repetir o golpear esquinas y reevalúa</li>
+                <li>Un verificador quita cifras inventadas y la palabra «seguro»</li>
               </ul>
             </div>
           </div>

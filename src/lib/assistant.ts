@@ -8,14 +8,18 @@
  *  - La IA EXPLICA y PRIORIZA a partir de esos números, citando losetas.
  *  - Las zonas contiguas se calculan aquí, en código, para que la IA no
  *    invente la geometría del piso.
- *  - Lo que devuelve se verifica: se quitan losetas que no existen y frases
- *    que digan "seguro/segura".
+ *  - La IA puede PEDIR golpear de nuevo losetas concretas (centro o esquinas);
+ *    qué cambió entre una vuelta y otra se calcula en código.
+ *  - Lo que devuelve se verifica: losetas inexistentes, cifras que no están en
+ *    las mediciones y afirmaciones que Toc Toc no puede hacer se quitan.
+ *  - Si no hay IA (sin clave, sin internet o con error), reglas fijas hacen
+ *    una revisión básica, rotulada "sin IA".
  *
  * Solo se envían números y textos de la inspección: nunca audio.
  */
 import { z } from "zod";
 import { GROUP_LABELS, GROUPS, type Verdict } from "./audio/classify";
-import type { Inspection } from "./types";
+import { CORNER_LABELS, type Inspection, type Tile } from "./types";
 
 export interface AssistantTile {
   id: string;
@@ -31,6 +35,8 @@ export interface AssistantTile {
   topDiffs: Array<{ feature: string; z: number }>;
   decision?: "confirmada" | "descartada";
   note?: string;
+  /** Golpes en las esquinas, si ya se hicieron. */
+  corners?: Array<{ pos: string; verdict: Verdict; distFirm: number; ratio?: number }>;
 }
 
 export interface AssistantInput {
@@ -48,6 +54,10 @@ export interface AssistantInput {
   tiles: AssistantTile[];
   /** Grupos de losetas contiguas (lado con lado) dudosas o distintas, con al menos una distinta. */
   clusters: string[][];
+  /** Losetas que suenan parecido pero tocan una zona sospechosa: candidatas a revisar en las esquinas. */
+  frontier: string[];
+  /** Qué cambió desde la vuelta anterior (calculado en código, no por la IA). */
+  changes: string[];
 }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -70,8 +80,15 @@ export function buildAssistantInput(insp: Inspection): AssistantInput {
       topDiffs,
       decision: t.decision,
       note: t.note?.trim() ? t.note.trim().slice(0, 200) : undefined,
+      corners: t.corners?.points.map((p) => ({
+        pos: p.pos,
+        verdict: p.verdict,
+        distFirm: r2(p.distFirm),
+        ratio: p.ratio === undefined ? undefined : r2(p.ratio),
+      })),
     };
   });
+  const clusters = findClusters(insp);
   return {
     name: insp.name.slice(0, 60),
     rows: insp.rows,
@@ -85,8 +102,90 @@ export function buildAssistantInput(insp: Inspection): AssistantInput {
     excluded: insp.tiles.filter((t) => t.excluded).map((t) => t.id),
     pending: active.filter((t) => !t.result).map((t) => t.id),
     tiles,
-    clusters: findClusters(insp),
+    clusters,
+    frontier: findFrontier(insp, clusters),
+    changes: insp.assistant ? describeChanges(insp.assistant.snapshot, insp) : [],
   };
+}
+
+const badCorners = (t: Tile) => t.corners?.points.filter((p) => p.verdict !== "similar") ?? [];
+
+/** Veredicto que cuenta para ubicar zonas: una esquina rara convierte en "dudoso" un centro similar. */
+function zoneVerdict(t: Tile): Verdict | undefined {
+  const v = t.result?.verdict;
+  if (v === "similar" && badCorners(t).length) return "dudoso";
+  return v;
+}
+
+/** Losetas "similares" pegadas (lado con lado) a un grupo sospechoso y aún sin revisar en las esquinas. */
+export function findFrontier(insp: Pick<Inspection, "tiles">, clusters: string[][]): string[] {
+  const inZone = new Set(clusters.flat());
+  const zone = insp.tiles.filter((t) => inZone.has(t.id));
+  return insp.tiles
+    .filter(
+      (t) =>
+        !t.excluded &&
+        t.result?.verdict === "similar" &&
+        !t.corners &&
+        !inZone.has(t.id) &&
+        zone.some((z) => Math.abs(z.row - t.row) + Math.abs(z.col - t.col) === 1),
+    )
+    // Primero las que, aun siendo "similares", quedaron más cerca del límite.
+    .sort((a, b) => b.result!.score - a.result!.score)
+    .map((t) => t.id);
+}
+
+/** Foto corta de cada loseta medida, para comparar entre vueltas. */
+export function snapshotOf(insp: Pick<Inspection, "tiles">): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const t of insp.tiles) {
+    if (!t.result) continue;
+    const corners = t.corners ? `|${t.corners.points.map((p) => `${p.pos}:${p.verdict}`).join(",")}` : "";
+    out[t.id] = `${t.result.verdict}@${t.result.measuredAt}${corners}`;
+  }
+  return out;
+}
+
+const SAY: Record<string, string> = { similar: "similar", dudoso: "dudoso", distinto: "distinto" };
+
+/** Cambios medidos entre la foto anterior y la inspección actual. */
+export function describeChanges(before: Record<string, string> | undefined, insp: Pick<Inspection, "tiles">): string[] {
+  if (!before) return [];
+  const now = snapshotOf(insp);
+  const out: string[] = [];
+  for (const t of insp.tiles) {
+    const a = before[t.id];
+    const b = now[t.id];
+    if (!b || a === b) continue;
+    if (!a) {
+      out.push(`${t.id}: medida por primera vez (${SAY[t.result!.verdict]}).`);
+      continue;
+    }
+    const [aCenter, aCorners] = a.split("|");
+    const [bCenter, bCorners] = b.split("|");
+    if (aCenter !== bCenter) out.push(`${t.id}, centro repetido: antes ${SAY[aCenter.split("@")[0]]}, ahora ${SAY[t.result!.verdict]}.`);
+    if (aCorners !== bCorners && t.corners) {
+      const bad = badCorners(t);
+      out.push(
+        bad.length
+          ? `${t.id}, esquinas: ${bad.map((p) => `${CORNER_LABELS[p.pos]} suena ${SAY[p.verdict]}`).join(", ")}${bad.length < 4 ? "; las demás, similares" : ""}.`
+          : `${t.id}, esquinas: las cuatro suenan similares a la referencia.`,
+      );
+    }
+  }
+  return out;
+}
+
+/** Pedidos de volver a golpear que todavía no se cumplieron. */
+export function pendingRequests(insp: Inspection): RetapRequest[] {
+  const a = insp.assistant;
+  if (!a) return [];
+  return a.output.repetir.filter((q) => {
+    const t = insp.tiles.find((x) => x.id === q.loseta);
+    if (!t || t.excluded) return false;
+    const done = q.puntos === "esquinas" ? t.corners?.measuredAt : t.result?.measuredAt;
+    return !done || done <= a.createdAt;
+  });
 }
 
 /** Componentes conexos (4 vecinos) de losetas dudosas/distintas que contienen al menos una distinta. */
@@ -94,7 +193,7 @@ export function findClusters(insp: Pick<Inspection, "tiles">): string[][] {
   const key = (r: number, c: number) => `${r},${c}`;
   const flagged = new Map<string, { id: string; verdict: Verdict }>();
   for (const t of insp.tiles) {
-    const v = t.result?.verdict;
+    const v = zoneVerdict(t);
     if (!t.excluded && (v === "distinto" || v === "dudoso")) flagged.set(key(t.row, t.col), { id: t.id, verdict: v });
   }
   const seen = new Set<string>();
@@ -121,6 +220,13 @@ export function findClusters(insp: Pick<Inspection, "tiles">): string[][] {
   return clusters;
 }
 
+const RetapSchema = z.object({
+  loseta: z.string().max(8),
+  puntos: z.enum(["centro", "esquinas"]),
+  motivo: z.string().max(400),
+});
+export type RetapRequest = z.infer<typeof RetapSchema>;
+
 /** Respuesta esperada del modelo (se valida antes de mostrarla). */
 export const AssistantOutputSchema = z.object({
   resumen: z.string().max(1200),
@@ -135,8 +241,16 @@ export const AssistantOutputSchema = z.object({
     .max(12),
   patrones: z.array(z.string().max(500)).max(8),
   advertencias: z.array(z.string().max(500)).max(8),
+  repetir: z.array(RetapSchema).max(12).default([]),
 });
 export type AssistantOutput = z.infer<typeof AssistantOutputSchema>;
+
+export interface AssistantRound {
+  createdAt: string;
+  model: string;
+  changes: string[];
+  requests: RetapRequest[];
+}
 
 export interface AssistantResult {
   output: AssistantOutput;
@@ -146,41 +260,114 @@ export interface AssistantResult {
   createdAt: string;
   /** Huella de los datos enviados: si cambian, el análisis queda desactualizado. */
   inputKey: string;
+  /** false = revisión por reglas fijas, sin IA. */
+  usedAI?: boolean;
+  /** Foto de las mediciones al analizar (para decir qué cambió en la siguiente vuelta). */
+  snapshot?: Record<string, string>;
+  /** Traza de la investigación: qué cambió y qué se pidió en cada vuelta. */
+  rounds?: AssistantRound[];
 }
 
+export const RULES_MODEL = "reglas fijas, sin IA";
+const MAX_REQUESTS = 3;
+
 const BANNED = /\bsegur[oa]s?\b/i;
+/** Toc Toc compara sonidos: no puede afirmar el estado físico del pegado ni mandar a romper. */
+const OVERCLAIM =
+  /\b(est[aá]n?|se encuentran?)\s+(complet\w+\s+|totalmente\s+|claramente\s+)?(despegad|desprendid|suelt|huec|mal\s+(pegad|adherid|instalad|colocad)|bien\s+(pegad|adherid|instalad|colocad))/i;
+const DEMOLISH = /\b(reempl[aá]z|c[aá]mbi[ae]|cambiar(l[ao]s?)?\b|demol|p[ií]ca(r|l)|arr[aá]nc|retirar la(s)? loseta)/i;
 const TILE_ID = /\b[A-Z]{1,2}\d{1,2}\b/g;
+const NUMBER = /\d+(?:[.,]\d+)?/g;
+
+/** Cifras que sí están en los datos: las de las losetas citadas, más conteos y umbrales. */
+function allowedNumbers(input: AssistantInput, cited: Set<string>): number[] {
+  const out = [2, 3, 3.5, 4, 0.4, 0.6, 40, 60, 100, 250, 1200];
+  out.push(input.total, input.measured, input.rows, input.cols, input.firmReferenceHits, input.excluded.length, input.pending.length);
+  if (input.noiseDb !== undefined) out.push(Math.abs(input.noiseDb));
+  for (const v of ["similar", "dudoso", "distinto"]) out.push(input.tiles.filter((t) => t.verdict === v).length);
+  for (const c of input.clusters) out.push(c.length);
+  const tiles = cited.size ? input.tiles.filter((t) => cited.has(t.id)) : input.tiles;
+  for (const t of tiles) {
+    for (const m of [t, ...(t.corners ?? [])]) {
+      out.push(m.distFirm);
+      if (m.ratio !== undefined) out.push(m.ratio, m.ratio * 100);
+    }
+    for (const d of t.topDiffs) out.push(Math.abs(d.z));
+  }
+  return out;
+}
+
+/** Cifras del texto que no corresponden a ninguna medición (con la precisión con la que se escribieron). */
+export function inventedNumbers(text: string, input: AssistantInput, extra: string[] = []): string[] {
+  const cited = new Set([...(text.match(TILE_ID) ?? []), ...extra]);
+  const allowed = allowedNumbers(input, cited);
+  const found = text.replace(TILE_ID, " ").match(NUMBER) ?? [];
+  return found.filter((raw) => {
+    const v = Number(raw.replace(",", "."));
+    const decimals = raw.split(/[.,]/)[1]?.length ?? 0;
+    if (decimals === 0 && v <= 12) return false; // conteos pequeños: "3 golpes", "5 losetas"
+    const tol = 0.5 * 10 ** -decimals + 0.006;
+    return !allowed.some((a) => Math.abs(a - v) <= tol);
+  });
+}
 
 /**
- * Verificación de lo que devolvió la IA:
- *  - losetas citadas que no están medidas en la inspección → se quitan;
- *  - frases con "seguro/segura" → se quitan (Toc Toc nunca lo afirma);
- *  - prioridades que se quedan sin losetas → se quitan.
+ * Verificación de lo que devolvió la IA. Se quita:
+ *  - lo que cite losetas inexistentes o cifras que no salen de las mediciones;
+ *  - lo que diga "seguro/segura", afirme cómo está el pegado o mande a romper;
+ *  - prioridades sobre losetas que midieron "similar" (la IA no reclasifica);
+ *  - pedidos de golpear losetas no medidas o esquinas ya hechas.
  */
 export function verifyOutput(out: AssistantOutput, input: AssistantInput): { output: AssistantOutput; removed: string[] } {
-  const valid = new Set(input.tiles.map((t) => t.id));
-  const known = new Set([...valid, ...input.excluded, ...input.pending]);
+  const byId = new Map(input.tiles.map((t) => [t.id, t]));
+  const known = new Set([...byId.keys(), ...input.excluded, ...input.pending]);
   const removed: string[] = [];
-  const okText = (s: string, where: string) => {
-    if (BANNED.test(s)) {
-      removed.push(`Se quitó ${where} porque decía «seguro/segura».`);
+  const okText = (s: string, where: string, cited: string[] = []) => {
+    const drop = (why: string) => {
+      removed.push(`Se quitó ${where} porque ${why}.`);
       return false;
-    }
+    };
+    if (BANNED.test(s)) return drop("decía «seguro/segura»");
+    if (OVERCLAIM.test(s)) return drop("afirmaba cómo está el pegado, y eso el sonido no lo demuestra");
+    if (DEMOLISH.test(s)) return drop("mandaba a cambiar o romper sin verificación");
     const unknown = (s.match(TILE_ID) ?? []).filter((id) => !known.has(id));
-    if (unknown.length) {
-      removed.push(`Se quitó ${where} porque citaba losetas que no existen (${[...new Set(unknown)].join(", ")}).`);
-      return false;
-    }
+    if (unknown.length) return drop(`citaba losetas que no existen (${[...new Set(unknown)].join(", ")})`);
+    const fake = inventedNumbers(s, input, cited);
+    if (fake.length) return drop(`usaba cifras que no están en las mediciones (${fake.join(", ")})`);
     return true;
   };
 
+  const flagged = (id: string) => {
+    const t = byId.get(id);
+    return !!t && (t.verdict !== "similar" || !!t.corners?.some((c) => c.verdict !== "similar"));
+  };
   const prioridades = out.prioridades
     .map((p, i) => {
-      const bad = p.losetas.filter((id) => !valid.has(id));
+      const bad = p.losetas.filter((id) => !byId.has(id));
       if (bad.length) removed.push(`Prioridad ${i + 1}: se quitaron losetas no medidas (${bad.join(", ")}).`);
-      return { ...p, losetas: p.losetas.filter((id) => valid.has(id)) };
+      const fine = p.losetas.filter((id) => byId.has(id) && !flagged(id));
+      if (fine.length) removed.push(`Prioridad ${i + 1}: se quitaron losetas que midieron «similar» (${fine.join(", ")}).`);
+      return { ...p, losetas: p.losetas.filter(flagged) };
     })
-    .filter((p, i) => p.losetas.length > 0 && okText(`${p.motivo} ${p.accion}`, `la prioridad ${i + 1}`));
+    .filter((p, i) => p.losetas.length > 0 && okText(`${p.motivo} ${p.accion}`, `la prioridad ${i + 1}`, p.losetas));
+
+  const asked = new Set<string>();
+  const repetir = out.repetir
+    .filter((q) => {
+      const t = byId.get(q.loseta);
+      const key = `${q.loseta}:${q.puntos}`;
+      if (!t || asked.has(key)) {
+        if (!t) removed.push(`Se quitó un pedido sobre ${q.loseta}, que no está medida.`);
+        return false;
+      }
+      if (q.puntos === "esquinas" && t.corners) {
+        removed.push(`Se quitó el pedido de esquinas de ${q.loseta}: ya se golpearon.`);
+        return false;
+      }
+      asked.add(key);
+      return okText(q.motivo, `el pedido sobre ${q.loseta}`, [q.loseta]);
+    })
+    .slice(0, MAX_REQUESTS);
 
   return {
     output: {
@@ -188,14 +375,94 @@ export function verifyOutput(out: AssistantOutput, input: AssistantInput): { out
       prioridades,
       patrones: out.patrones.filter((s, i) => okText(s, `el patrón ${i + 1}`)),
       advertencias: out.advertencias.filter((s, i) => okText(s, `la advertencia ${i + 1}`)),
+      repetir,
     },
     removed,
   };
 }
 
+const list = (ids: string[]) => (ids.length > 1 ? `${ids.slice(0, -1).join(", ")} y ${ids[ids.length - 1]}` : ids[0]);
+const num = (v: number) => v.toFixed(1).replace(".", ",");
+
+/** Revisión sin IA: mismas reglas de prioridad, redactadas por plantillas. Sirve de respaldo. */
+export function reviewByRules(input: AssistantInput): AssistantOutput {
+  const byId = new Map(input.tiles.map((t) => [t.id, t]));
+  const count = (v: string) => input.tiles.filter((t) => t.verdict === v).length;
+  const inCluster = new Set(input.clusters.flat());
+  const open = (t: AssistantTile) => t.decision !== "descartada";
+  const measure = (t: AssistantTile) =>
+    t.ratio !== undefined ? `cercanía a la hueca ${Math.round(t.ratio * 100)} %` : `distancia a la firme ${num(t.distFirm)}`;
+
+  const prioridades: AssistantOutput["prioridades"] = [];
+  for (const c of [...input.clusters].sort((a, b) => b.length - a.length)) {
+    const ids = c.filter((id) => byId.has(id) && open(byId.get(id)!));
+    if (ids.length < 2) continue;
+    prioridades.push({
+      losetas: ids,
+      motivo: `Son losetas contiguas que no suenan como la referencia: ${list(ids)}.`,
+      accion: "Revisar la zona completa: juntas, fisuras y un segundo golpeo con mazo de goma.",
+    });
+  }
+  const single = input.tiles.filter((t) => open(t) && t.verdict === "distinto" && !prioridades.some((p) => p.losetas.includes(t.id)));
+  for (const t of single.slice(0, 5))
+    prioridades.push({ losetas: [t.id], motivo: `${t.id} suena distinta: ${measure(t)}.`, accion: "Repetir los golpes y revisar sus juntas." });
+  const doubt = input.tiles.filter((t) => open(t) && t.verdict === "dudoso" && !inCluster.has(t.id));
+  if (doubt.length)
+    prioridades.push({ losetas: doubt.map((t) => t.id), motivo: `Resultado no concluyente en ${list(doubt.map((t) => t.id))}.`, accion: "Repetir la medición." });
+
+  const repetir: RetapRequest[] = [];
+  for (const t of input.tiles)
+    if (open(t) && t.verdict === "dudoso" && !t.corners)
+      repetir.push({ loseta: t.id, puntos: "esquinas", motivo: `${t.id} quedó dudosa: las esquinas dicen si el problema es solo una parte.` });
+  for (const id of input.frontier)
+    repetir.push({ loseta: id, puntos: "esquinas", motivo: `${id} suena bien al centro pero toca una zona sospechosa: conviene mirar sus bordes.` });
+  for (const t of input.tiles)
+    if (open(t) && !t.agreement) repetir.push({ loseta: t.id, puntos: "centro", motivo: `Los golpes de ${t.id} se contradicen.` });
+
+  const zones = input.clusters.length;
+  const partial = input.tiles.filter((t) => t.verdict === "similar" && t.corners?.some((c) => c.verdict !== "similar"));
+  return {
+    resumen:
+      count("distinto") + count("dudoso") + partial.length === 0
+        ? `Las ${input.measured} losetas medidas suenan parecido a la referencia.`
+        : `Losetas medidas: ${input.measured}. Suenan distinto: ${count("distinto")}. Dudosas: ${count("dudoso")}` +
+          (zones ? `. Conviene revisar primero ${zones === 1 ? "una zona contigua" : `${zones} zonas contiguas`}.` : "."),
+    prioridades: prioridades.slice(0, 12),
+    patrones: [
+      ...input.clusters.slice(0, 4).map((c) => `Zona contigua: ${list(c)}.`),
+      ...partial.slice(0, 4).map((t) => `${t.id} suena bien al centro pero distinto en alguna esquina: posible falla parcial.`),
+    ],
+    advertencias: [
+      ...(input.isDemo ? ["Son datos de prueba."] : []),
+      ...(input.hasHollowRef ? [] : ["No hay referencia hueca: solo se sabe si algo suena distinto a la firme."]),
+      ...(input.pending.length ? [`Faltan losetas por medir: ${input.pending.slice(0, 20).join(", ")}.`] : []),
+      "«Similar a la referencia» no garantiza que la loseta esté bien pegada.",
+    ],
+    repetir: repetir.slice(0, MAX_REQUESTS),
+  };
+}
+
+/** Arma el resultado que se guarda, agregando la vuelta a la traza. */
+export function nextResult(
+  insp: Inspection,
+  input: AssistantInput,
+  review: { output: AssistantOutput; removed: string[]; model: string; usedAI: boolean },
+): AssistantResult {
+  const createdAt = new Date().toISOString();
+  const rounds = [
+    ...(insp.assistant?.rounds ?? []),
+    { createdAt, model: review.model, changes: input.changes, requests: review.output.repetir },
+  ].slice(-6);
+  const result: AssistantResult = { ...review, createdAt, inputKey: "", snapshot: snapshotOf(insp), rounds };
+  // La huella se calcula como se verá la inspección ya con este resultado guardado.
+  result.inputKey = inputKey(buildAssistantInput({ ...insp, assistant: result }));
+  return result;
+}
+
 /** Huella corta y estable de la entrada (no criptográfica: solo detecta cambios). */
 export function inputKey(input: AssistantInput): string {
-  const s = JSON.stringify(input);
+  // "changes" depende del análisis anterior, no de las mediciones: no cuenta.
+  const s = JSON.stringify({ ...input, changes: undefined });
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);
@@ -226,8 +493,21 @@ export const AssistantInputSchema = z.object({
         topDiffs: z.array(z.object({ feature: z.string().max(60), z: z.number() })).max(5),
         decision: z.enum(["confirmada", "descartada"]).optional(),
         note: z.string().max(200).optional(),
+        corners: z
+          .array(
+            z.object({
+              pos: z.string().max(2),
+              verdict: z.enum(["similar", "dudoso", "distinto"]),
+              distFirm: z.number(),
+              ratio: z.number().optional(),
+            }),
+          )
+          .max(4)
+          .optional(),
       }),
     )
     .max(144),
   clusters: z.array(z.array(z.string().max(8)).max(144)).max(72),
+  frontier: z.array(z.string().max(8)).max(144),
+  changes: z.array(z.string().max(300)).max(300),
 });
