@@ -9,7 +9,6 @@
 import dynamic from "next/dynamic";
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ButtonLink } from "@/components/ui/Button";
-import { Waveform } from "@/components/audio/Waveform";
 import { useInView } from "@/hooks/useInView";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
@@ -64,15 +63,14 @@ export function Hero() {
   const [theme] = useTheme();
   const gl = useSyncExternalStore(noop, hasWebGL, () => null);
 
-  // Golpes de muestra y sus características (cálculo real, ~ms).
-  const sample = useMemo(() => {
-    const f = firmTap(1, 0.6);
-    const h = hollowTap(1, 0.6);
-    return {
-      firme: { samples: f, feat: extractFeatures(f, SR) },
-      hueca: { samples: h, feat: extractFeatures(h, SR) },
-    };
-  }, []);
+  // Características de golpes de muestra (cálculo real, ~ms) para la lectura de arriba.
+  const sample = useMemo(
+    () => ({
+      firme: { feat: extractFeatures(firmTap(1, 0.6), SR) },
+      hueca: { feat: extractFeatures(hollowTap(1, 0.6), SR) },
+    }),
+    [],
+  );
 
   const seed = useRef(2);
   const tap = useCallback((k: Kind) => {
@@ -122,7 +120,7 @@ export function Hero() {
           )}
         </div>
 
-        {/* Abajo: texto y botones · golpear · comparación */}
+        {/* Abajo: texto y botones · golpear */}
         <div className="relative z-10 grid gap-6 lg:mt-auto lg:grid-cols-[1fr_auto_1fr] lg:items-end lg:pointer-events-none">
           <div className="order-3 flex flex-col gap-5 lg:order-none lg:pointer-events-auto">
             <p className="max-w-sm text-[15px] leading-relaxed text-muted">
@@ -160,38 +158,6 @@ export function Hero() {
             <p className="eyebrow !text-[10px]">o toca una loseta · con sonido</p>
           </div>
 
-          <figure className="order-2 w-full rounded-2xl border border-line bg-bg/60 p-4 backdrop-blur-md lg:order-none lg:max-w-sm lg:justify-self-end lg:pointer-events-auto">
-            <figcaption className="eyebrow mb-3 flex items-center gap-2 !text-[10px]">
-              <span aria-hidden className="h-1.5 w-1.5 bg-accent" />
-              Comparación · calculada en tu navegador
-            </figcaption>
-            {(["firme", "hueca"] as const).map((k) => {
-              const f = sample[k].feat;
-              return (
-                <div
-                  key={k}
-                  className={`grid grid-cols-[3.5rem_1fr] items-center gap-3 border-t border-line py-2 transition-opacity ${
-                    last && last !== k ? "opacity-45" : ""
-                  }`}
-                >
-                  <div className="flex flex-col">
-                    <span className="text-sm font-medium">{LABEL[k]}</span>
-                    <span className="tnum font-mono text-[10px] text-muted">{f.decayMs.toFixed(0)} ms</span>
-                  </div>
-                  <Waveform
-                    samples={sample[k].samples}
-                    height={34}
-                    color={k === "hueca" ? "var(--accent)" : "var(--fg)"}
-                    label={`Forma de onda de un golpe ${k}: se apaga en ${f.decayMs.toFixed(0)} ms`}
-                  />
-                </div>
-              );
-            })}
-            <p className="mt-1 text-[11px] leading-snug text-muted">
-              Golpes sintéticos ilustrativos. La hueca suena más grave ({kHz(sample.hueca.feat.dominantHz)} frente a{" "}
-              {kHz(sample.firme.feat.dominantHz)}) y tarda más en apagarse.
-            </p>
-          </figure>
         </div>
       </div>
     </section>
