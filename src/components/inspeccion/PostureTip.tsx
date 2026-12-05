@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 /**
  * Guía de postura: la distancia y posición del micrófono cambian el sonido
  * más que muchas fallas reales. Hay que mantenerlas iguales en toda la inspección.
@@ -32,6 +34,12 @@ export function PostureTip({ compact = false }: { compact?: boolean }) {
             <span className="text-muted">{v}</span>
           </li>
         ))}
+        <li>
+          {/* En otra pestaña: así no se pierden los golpes de calibración ya dados. */}
+          <Link href="/guia" target="_blank" className="text-accent underline-offset-4 hover:underline">
+            Ver la guía visual de golpeo →
+          </Link>
+        </li>
       </ul>
     </div>
   );

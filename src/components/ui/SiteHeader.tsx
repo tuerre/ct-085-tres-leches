@@ -6,9 +6,11 @@ import { LimaClock } from "./LimaClock";
 import { ThemeToggle } from "./ThemeToggle";
 
 const links = [
-  { href: "/inspeccion", label: "Inspección" },
-  { href: "/reporte", label: "Reporte" },
-  { href: "/validar", label: "Validar" },
+  { href: "/guia", label: "Guía", wide: false },
+  { href: "/inspeccion", label: "Inspección", wide: false },
+  { href: "/reporte", label: "Reporte", wide: false },
+  // Página técnica: en pantallas angostas no entra en la barra.
+  { href: "/validar", label: "Validar", wide: true },
 ];
 
 /** Encabezado ligero: marca, navegación, hora local (escritorio) y tema. */
@@ -26,7 +28,7 @@ export function SiteHeader() {
             {links.map((l) => {
               const active = path?.startsWith(l.href);
               return (
-                <li key={l.href}>
+                <li key={l.href} className={l.wide ? "hidden sm:block" : undefined}>
                   <Link
                     href={l.href}
                     aria-current={active ? "page" : undefined}
