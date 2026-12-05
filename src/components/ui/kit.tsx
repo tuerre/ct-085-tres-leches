@@ -89,10 +89,15 @@ export function ArrowIcon({ className = "" }: { className?: string }) {
 /** Marca de Toc Toc: ondas concéntricas. */
 export function Logo({ className = "" }: { className?: string }) {
   return (
+    // Mismo dibujo que el favicon (src/app/icon.svg): piso de 2×2 losetas y la
+    // hueca en color de acento con su onda. Usa los colores del tema.
     <svg aria-hidden viewBox="0 0 24 24" className={`h-5 w-5 ${className}`} fill="none">
-      <circle cx="12" cy="12" r="2.2" fill="currentColor" />
-      <circle cx="12" cy="12" r="6" stroke="currentColor" strokeOpacity="0.6" strokeWidth="1.2" />
-      <circle cx="12" cy="12" r="10.4" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.2" />
+      <rect x="1" y="1" width="10" height="10" rx="1.8" fill="currentColor" />
+      <rect x="13" y="1" width="10" height="10" rx="1.8" fill="currentColor" />
+      <rect x="1" y="13" width="10" height="10" rx="1.8" fill="currentColor" />
+      <rect x="13" y="13" width="10" height="10" rx="1.8" fill="var(--accent)" />
+      <circle cx="18" cy="18" r="2.9" stroke="var(--accent-ink)" strokeWidth="1.1" />
+      <circle cx="18" cy="18" r="1.1" fill="var(--accent-ink)" />
     </svg>
   );
 }
