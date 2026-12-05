@@ -55,6 +55,9 @@ function hasWebGL() {
 }
 const noop = () => () => {};
 
+/** Alto que ocupa la barra de navegación fija (top-[5rem] = 80 px), en píxeles. */
+const stickyTop = () => 5 * parseFloat(getComputedStyle(document.documentElement).fontSize || "16");
+
 export function ObraStory() {
   const section = useRef<HTMLElement>(null);
   const progress = useRef(0);
@@ -70,7 +73,11 @@ export function ObraStory() {
       const el = section.current;
       if (!el) return;
       const r = el.getBoundingClientRect();
-      const p = clamp01(-r.top / Math.max(1, r.height - window.innerHeight));
+      // La escena queda fija debajo de la barra de navegación (STICKY_TOP), así
+      // que el recorrido empieza cuando la sección llega ahí y termina cuando su
+      // final asoma por abajo.
+      const top = stickyTop();
+      const p = clamp01((top - r.top) / Math.max(1, r.height - (window.innerHeight - top)));
       progress.current = p;
       const next = { caption: captionAt(p), scanned: scannedAt(p) };
       setStep((s) => (s.caption === next.caption && s.scanned === next.scanned ? s : next));
@@ -98,7 +105,7 @@ export function ObraStory() {
       className="relative border-t border-line"
       style={{ height: story ? "420svh" : undefined }}
     >
-      <div className={`${story ? "sticky top-0 h-[100svh]" : "h-[90svh] min-h-[560px]"} relative overflow-hidden`}>
+      <div className={`${story ? "sticky top-[5rem] h-[calc(100svh-5rem)]" : "h-[90svh] min-h-[560px]"} relative overflow-hidden`}>
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"

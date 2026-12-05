@@ -532,8 +532,8 @@ function World({ progress, reducedMotion, theme }: Omit<Props, "active">) {
     // Cámara: recorrido por tramos según el progreso.
     const K = [
       { p: 0, th: 0.95, r: 25, y: 11, ty: 4.6, tz: 0 },
-      { p: PHASES.assembleEnd, th: 0.68, r: 22, y: 12, ty: 5, tz: 0 },
-      { p: PHASES.explodeStart, th: 0.52, r: 20, y: 12.5, ty: 4.8, tz: 0 },
+      { p: PHASES.assembleEnd, th: 0.68, r: 24, y: 12.5, ty: 4.6, tz: 0 },
+      { p: PHASES.explodeStart, th: 0.52, r: 22, y: 13, ty: 4.4, tz: 0 },
       { p: PHASES.explodeEnd, th: 0.42, r: 15, y: 13, ty: 2.6, tz: 0 },
       { p: 1, th: 0.34, r: 10.5, y: 12, ty: 1.6, tz: 0.6 },
     ];
