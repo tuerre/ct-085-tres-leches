@@ -8,7 +8,7 @@
 ## Antes de entregar
 
 - [x] La solución abre y completa su caso de uso principal **sin errores** (bases, art. 6.5). Build de producción, lint y 54 pruebas automáticas en verde.
-- [ ] Hay un enlace o canal para probarla y **seguirá disponible hasta el final del Demo Day** (6.2 y 6.4).
+- [x] Hay un enlace o canal para probarla y **seguirá disponible hasta el final del Demo Day** (6.2 y 6.4).
 - [ ] Agregué como miembro de este repositorio la cuenta de AECODE que indica el correo de habilitación (6.3).
 - [x] No hay claves, contraseñas ni datos personales en el repositorio **ni en su historial** (7.5). La clave de Gemini vive solo en variables de entorno.
 - [x] Usé solo datos de prueba o públicos (2.7). La demo usa golpes sintéticos generados en el navegador.
@@ -23,7 +23,7 @@
 
 ## 2. Cómo probar la solución — criterio B (25 puntos)
 
-- **Enlace de prueba:** _https://PENDIENTE.vercel.app_ (se completa al publicar en Vercel).
+- **Enlace de prueba:** [https://toctoc85.vercel.app](https://toctoc85.vercel.app) (disponible hasta el final del Demo Day).
 - **Acceso:** no pide usuario ni clave. Para golpear de verdad se necesita un navegador con micrófono; el enlace es HTTPS, requisito del navegador para usar el micrófono.
 - **Caso de uso principal sin piso ni micrófono (2 minutos):**
   1. Entra al enlace y pulsa **Ver demo**. Se carga un baño de 5×6 con **datos de prueba**: golpes sintéticos que pasan por el mismo detector, extractor y clasificador que un golpe real.
@@ -107,7 +107,9 @@ La solución se construyó durante el hackathon (6.6). El código propio (análi
 
 | Nombre | Rol |
 |---|---|
-| _PENDIENTE: nombre y apellido_ | _PENDIENTE: qué hizo_ |
+| Bryan Gómez | Integrante del equipo |
+| Jendry De León | Integrante del equipo |
+| Bryan De Jesús | Integrante del equipo |
 
 ## 7. Demo (opcional)
 
