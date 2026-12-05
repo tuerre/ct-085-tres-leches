@@ -1,70 +1,114 @@
 <p align="center"><img src="https://raw.githubusercontent.com/AECODE-ConstruThon/correo-assets/main/encabezado-construthon.jpg" alt="ConstruThon: un edificio dibujado con letras y símbolos de código" width="100%"></p>
 
-# Nombre de tu proyecto
+# Toc Toc · Inspección acústica de cerámicas
 
-> **ConstruThon 2026** · Equipo **CT-___** · _Nombre del equipo_
-> Escribe aquí en una sola frase qué hace tu solución y para quién.
-
-Este README es parte de la evaluación: el jurado y el agente revisor lo leen primero. Reemplaza cada texto en _cursiva_ por el tuyo y borra las indicaciones. Si una sección no aplica, escribe «No aplica» y explica por qué.
+> **ConstruThon 2026** · Equipo **CT-085** · _Tres Leches_
+> Con el micrófono del celular, Toc Toc escucha los golpes sobre cada loseta, marca en un mapa las que suenan distinto a una loseta firme de la misma obra y un agente de IA prioriza qué revisar y pide volver a golpear donde hay dudas, para que quien recibe una vivienda o supervisa acabados decida con evidencia.
 
 ## Antes de entregar
 
-- [ ] La solución abre y completa su caso de uso principal **sin errores** (bases, art. 6.5).
-- [ ] Hay un enlace o canal para probarla (enlace, bot de Telegram o WhatsApp, formulario u otro) y **seguirá disponible hasta el final del Demo Day** (6.2 y 6.4).
+- [x] La solución abre y completa su caso de uso principal **sin errores** (bases, art. 6.5). Build de producción, lint y 54 pruebas automáticas en verde.
+- [ ] Hay un enlace o canal para probarla y **seguirá disponible hasta el final del Demo Day** (6.2 y 6.4).
 - [ ] Agregué como miembro de este repositorio la cuenta de AECODE que indica el correo de habilitación (6.3).
-- [ ] No hay claves, contraseñas ni datos personales en el repositorio **ni en su historial** (7.5).
-- [ ] Usé solo datos de prueba o públicos (2.7).
-- [ ] Declaré la IA que usé y los componentes reutilizados (secciones 3 y 5).
+- [x] No hay claves, contraseñas ni datos personales en el repositorio **ni en su historial** (7.5). La clave de Gemini vive solo en variables de entorno.
+- [x] Usé solo datos de prueba o públicos (2.7). La demo usa golpes sintéticos generados en el navegador.
+- [x] Declaré la IA que usé y los componentes reutilizados (secciones 3 y 5).
 - [ ] Envié el formulario de entrega con el enlace de este repositorio.
 
 ## 1. Problema e impacto — criterio A (25 puntos)
 
-- **El problema real:** _¿Qué situación del sector AEC o de la educación tech digital resuelves? Que esté bien delimitada: dónde ocurre, a quién afecta._
-- **Para quién es:** _¿Quién usa la solución?_
-- **Qué cambia con ella:** _¿Qué hacía esa persona antes y qué hace ahora?_
+- **El problema real:** las cerámicas y porcelanatos mal adheridos (con vacíos de pegamento debajo) no se ven: se oyen. Pasa en viviendas nuevas, departamentos recién entregados y en la autoconstrucción. Hoy se detectan golpeando con una varilla o una moneda y escuchando, lo que depende del oído y la experiencia de cada persona y casi nunca deja registro de qué loseta sonó raro ni cómo. Los huecos se descubren tarde, cuando la loseta ya se rajó, se levantó o se desprendió, y a veces cuando ya venció el plazo para reclamar.
+- **Para quién es:** personas que reciben una vivienda (entrega o post-venta), maestros de obra, supervisores e inspectores de acabados.
+- **Qué cambia con ella:** antes, un recorrido «a oído» sin registro. Ahora, un recorrido guiado en zigzag donde cada loseta se compara con una referencia firme **del mismo piso**, un mapa con lo que suena distinto, la evidencia de cada resultado (forma de onda, espectro y audio para volver a escuchar), un asistente que ordena qué revisar primero y un acta de observaciones para llevar a la constructora.
 
 ## 2. Cómo probar la solución — criterio B (25 puntos)
 
-- **Enlace o canal de prueba:** _URL, bot o formulario._
-- **Acceso:** _Si pide usuario o clave de prueba, ponlos aquí (solo datos de prueba, nunca reales)._
-- **Caso de uso principal, paso a paso:**
-  1. _Paso 1_
-  2. _Paso 2_
-  3. _Resultado que debe ver quien prueba_
-- **Qué hace la solución con la información:** _Avisa, recomienda, automatiza o guía una decisión. Mostrar datos en un tablero no basta._
-- **Ejecución local (opcional):** _Comandos para correrla, versión de las herramientas y qué variables de `.env.example` hay que completar._
+- **Enlace de prueba:** _https://PENDIENTE.vercel.app_ (se completa al publicar en Vercel).
+- **Acceso:** no pide usuario ni clave. Para golpear de verdad se necesita un navegador con micrófono; el enlace es HTTPS, requisito del navegador para usar el micrófono.
+- **Caso de uso principal sin piso ni micrófono (2 minutos):**
+  1. Entra al enlace y pulsa **Ver demo**. Se carga un baño de 5×6 con **datos de prueba**: golpes sintéticos que pasan por el mismo detector, extractor y clasificador que un golpe real.
+  2. En el reporte, mira el mapa: hay una zona que suena distinto, una loseta de adherencia parcial y dos «no aplica» (inodoro y desagüe). Toca cualquier loseta para ver de dónde sale su resultado: métricas, forma de onda, espectro comparado con la referencia y el audio.
+  3. En **Asistente IA**, pulsa **Analizar con IA**. El agente resume, prioriza la zona contigua y **pide golpes dirigidos**; por ejemplo, las esquinas de B3, que suena bien al centro pero toca la zona sospechosa.
+  4. Pulsa **Simular golpes (datos de prueba)**: aparecen las esquinas medidas y el asistente pide **reevaluar**. Al volver a analizar explica qué cambió.
+  5. Confirma o descarta losetas en su detalle; luego **Guardar en PDF**, **Enviar por WhatsApp** o abre el **acta de observaciones**, donde solo entran las losetas que tú confirmaste.
+- **Caso de uso con un piso real:** **Iniciar inspección** → nombre del área y tamaño de la grilla → permiso de micrófono → unos segundos de silencio para medir el ruido → 5 golpes en una loseta que sabes firme (o «No sé cuál está firme»: la app agrupa las que suenan parecido y tú eliges) → loseta hueca conocida (opcional) → 3 golpes por loseta siguiendo el zigzag → reporte. Sin micrófono se pueden subir grabaciones (modo archivo).
+- **Qué hace la solución con la información:** **avisa** qué losetas suenan distinto (con icono y texto, no solo color), **recomienda** qué revisar primero, **guía** la verificación pidiendo golpes dirigidos (centro o esquinas) donde la duda cambia la decisión y **genera** el acta que la persona entrega a la constructora.
+- **Otras páginas:** `/validar` mide la precisión con losetas reales de condición conocida (aciertos, errores y matriz de confusión) y `/captura` prueba en el celular que los golpes se detectan bien.
+- **Ejecución local:** Node 20.9 o superior (probado con Node 24).
+
+  ```bash
+  npm install
+  cp .env.example .env   # opcional: completa GEMINI_TOKEN para activar el asistente IA
+  npm run dev            # http://localhost:3000
+  npm test               # pruebas del análisis de audio, la demo y el verificador de la IA
+  ```
+
+  Para probar el micrófono desde un celular en la misma red: `npm run dev:https`. Sin `GEMINI_TOKEN` todo funciona y el asistente usa la revisión por reglas fijas.
 
 ## 3. Uso de IA — criterio C (15 puntos)
 
 | Herramienta o modelo | Para qué se usa | Dónde corre |
 |---|---|---|
-| _Ej.: Claude, ChatGPT, Gemini u otra_ | _Ej.: clasificar reportes de obra_ | _Parte de la solución / apoyo para construirla_ |
+| Google Gemini (`gemini-3.5-flash`, configurable con `GEMINI_MODEL`) | Agente que lee los resultados ya medidos, resume, prioriza zonas, explica patrones, advierte los límites de los datos y pide volver a golpear donde tiene dudas | Parte de la solución: en el servidor (`/api/asistente`, función de Vercel). La clave nunca llega al navegador |
+| Análisis de señal propio: FFT, MFCC, decaimiento y distancia estadística (no es IA generativa ni un modelo entrenado) | **Clasifica** cada loseta (similar, dudosa o distinta) comparándola con la referencia de la misma obra | Parte de la solución: en el navegador de quien inspecciona. El audio no sale del dispositivo |
+| Claude (Anthropic), con Claude Code | Apoyo para construir: código, revisión y pruebas | Apoyo para construirla |
 
-- **Flujos de automatización o agentes:** _Cuáles y qué hace cada uno. Se valoran dentro de este criterio (art. 7.1)._
-- **Cómo se verifica el resultado:** _De dónde sale cada resultado y cómo lo comprueba la persona (art. 2.3)._
-- **Quién decide al final:** _La solución fortalece el criterio profesional y no lo sustituye. Explica cómo queda la decisión en la persona._
+- **Flujo del agente (investigación en vueltas):**
+  1. El sistema arma la entrada solo con números: veredictos, distancias, características que más se alejan, grupos contiguos sospechosos calculados en código y notas de la persona. **Nunca se envía el audio.**
+  2. Gemini responde en un JSON con esquema fijo: resumen, prioridades, patrones, advertencias y hasta 3 pedidos de golpeo.
+  3. La persona hace esos golpes (en la demo se simulan) y el asistente detecta que hay datos nuevos y pide **reevaluar**. En la vuelta siguiente recibe «qué cambió» y explica cómo cambia la conclusión.
+  4. Queda una traza visible: «Cómo se investigó · N vueltas».
+- **Cómo se verifica el resultado:**
+  - La IA **no clasifica**: el veredicto sale del análisis de señal, que es repetible (la misma grabación da siempre los mismos números).
+  - Un **verificador en código** valida el esquema y quita lo que cite losetas inexistentes o cifras que no salen de las mediciones, lo que diga «seguro/segura» o afirme cómo está el pegado, las prioridades sobre losetas que midieron «similar» y los pedidos imposibles. Lo quitado se muestra en «Verificación automática».
+  - Cada loseta citada es un botón que abre su detalle con la evidencia.
+  - Si la IA falla o no está configurada, una **revisión por reglas fijas** con las mismas prioridades la reemplaza, y queda rotulada como «sin IA».
+- **Quién decide al final:** la persona. La app dice «suena distinto», nunca «está hueca» ni «es segura». Cada loseta se confirma o descarta a mano, el acta solo incluye las confirmadas y los límites de la herramienta se muestran en el inicio, la inspección y el reporte.
 
 ## 4. Viabilidad — criterio D (10 puntos)
 
-- **Costo de operación:** _Estimado mensual, por uso o por usuario._
-- **Límites:** _Qué no hace todavía o dónde puede fallar._
-- **Datos necesarios:** _Qué datos requiere para funcionar de verdad y de dónde saldrían._
-- **Qué falta para un piloto:** _Los 3 pasos siguientes._
+- **Costo de operación:** casi nulo por inspección.
+  - Todo el análisis de audio corre en el celular y no hay base de datos (se guarda en el dispositivo).
+  - El único costo variable es el asistente: unos pocos miles de tokens por análisis con un modelo Flash de Gemini, es decir, fracciones de centavo de dólar por análisis (precios vigentes en ai.google.dev/pricing).
+  - Hosting: plan gratuito de Vercel para la demo y plan Pro (unos US$ 20 al mes) para uso comercial.
+  - La ruta del asistente limita las solicitudes por minuto para que un enlace público no agote la cuota.
+- **Límites:**
+  - Solo detecta diferencias de sonido en cerámicas y porcelanatos. No evalúa estructura, resistencia ni calidad del material.
+  - Los umbrales (`src/lib/audio/config.ts`) están calibrados con señales sintéticas y pocas losetas reales: falta validarlos a escala.
+  - El ruido de obra alto empeora la detección. La app mide el ruido y avisa, pero no lo elimina.
+  - El resultado depende de que la referencia firme sea correcta. Si casi todo el piso está hueco, la referencia asistida puede elegir mal: por eso lo confirma la persona.
+  - Las inspecciones viven en el navegador del dispositivo: se pierden si se borran los datos del sitio.
+- **Datos necesarios:** grabaciones de golpes en losetas de condición conocida (firmes y huecas confirmadas con mazo de goma o al retirar la pieza), de distintos formatos y contrapisos. Se recogen con `/validar`, que ya calcula aciertos y errores. No requiere datos personales.
+- **Qué falta para un piloto:**
+  1. Validar con `/validar` en 2 o 3 obras reales junto a un inspector y ajustar los umbrales con esas cifras.
+  2. Probar en celulares Android de gama baja y con distintas varillas o herramientas de golpeo.
+  3. Acordar con una constructora o un servicio de post-venta el formato del acta y una forma opcional de respaldar las inspecciones fuera del teléfono.
 
 ## 5. Componentes reutilizados y licencias
 
-La solución se construye durante el hackathon (6.6). Se pueden reutilizar librerías abiertas y componentes propios previos, **declarados aquí**. El equipo responde por las licencias de lo que use (7.4).
+La solución se construyó durante el hackathon (6.6). El código propio (análisis de audio, detector de golpes, clasificador, asistente, verificador e interfaz) se escribió el 5 de diciembre. Se reutilizan solo estas librerías abiertas:
 
 | Componente | Origen y licencia | ¿Existía antes del 5 de diciembre? |
 |---|---|---|
-| _Ej.: librería X_ | _Enlace y licencia_ | _Sí / No_ |
+| Next.js 16 | [vercel/next.js](https://github.com/vercel/next.js) · MIT | Sí |
+| React 19 y React DOM | [facebook/react](https://github.com/facebook/react) · MIT | Sí |
+| three.js | [mrdoob/three.js](https://github.com/mrdoob/three.js) · MIT | Sí |
+| @react-three/fiber y @react-three/drei | [pmndrs/react-three-fiber](https://github.com/pmndrs/react-three-fiber), [pmndrs/drei](https://github.com/pmndrs/drei) · MIT | Sí |
+| framer-motion | [motiondivision/motion](https://github.com/motiondivision/motion) · MIT | Sí |
+| zod | [colinhacks/zod](https://github.com/colinhacks/zod) · MIT | Sí |
+| Tailwind CSS 4 | [tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) · MIT | Sí |
+| Vitest, ESLint (desarrollo) | [vitest-dev/vitest](https://github.com/vitest-dev/vitest), [eslint/eslint](https://github.com/eslint/eslint) · MIT | Sí |
+| TypeScript (desarrollo) | [microsoft/TypeScript](https://github.com/microsoft/TypeScript) · Apache-2.0 | Sí |
+| Fuentes Inter, Newsreader, JetBrains Mono y Geist | Google Fonts vía `next/font` · SIL Open Font License 1.1 | Sí |
+| API de Google Gemini | [ai.google.dev](https://ai.google.dev) · servicio de pago por uso, términos de Google | Sí |
+| Plantilla de este README | Organización de ConstruThon (AECODE) | Sí |
 
 ## 6. Equipo
 
 | Nombre | Rol |
 |---|---|
-| _Nombre y apellido_ | _Qué hizo_ |
+| _PENDIENTE: nombre y apellido_ | _PENDIENTE: qué hizo_ |
 
 ## 7. Demo (opcional)
 
-_Enlace a un video de hasta 3 minutos._
+_PENDIENTE: enlace a un video de hasta 3 minutos, si se graba._
