@@ -104,7 +104,17 @@ export function VerdictBadge({ verdict, size = "md" }: { verdict: V; size?: "sm"
   );
 }
 
-export function Legend() {
+/** Icono de "no aplica": loseta excluida del recorrido. */
+export function ExcludedIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.6} className={className} aria-hidden>
+      <rect x="2" y="2" width="12" height="12" />
+      <path d="M2 14L14 2" />
+    </svg>
+  );
+}
+
+export function Legend({ withExcluded = false }: { withExcluded?: boolean }) {
   return (
     <ul className="flex flex-wrap gap-x-5 gap-y-2">
       {(["similar", "dudoso", "distinto", "pendiente"] as const).map((v) => (
@@ -113,6 +123,12 @@ export function Legend() {
           <span className="text-muted">{VERDICT_UI[v].label}</span>
         </li>
       ))}
+      {withExcluded && (
+        <li className="eyebrow flex items-center gap-1.5 !text-[10px] text-dim">
+          <ExcludedIcon className="h-3.5 w-3.5" />
+          <span className="text-muted">No aplica</span>
+        </li>
+      )}
     </ul>
   );
 }

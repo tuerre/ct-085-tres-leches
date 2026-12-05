@@ -17,6 +17,7 @@ const STATUS_TEXT: Record<DetectedHit["status"], string> = {
   ok: "Válido",
   saturado: "Saturado · golpea más suave",
   debil: "Débil · golpea más firme",
+  no_golpe: "Ignorado · no sonó a golpe",
 };
 
 export function CaptureTest() {

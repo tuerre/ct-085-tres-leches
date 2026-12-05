@@ -5,7 +5,7 @@
  */
 import { AUDIO_CONFIG } from "./config";
 
-export type HitStatus = "ok" | "saturado" | "debil";
+export type HitStatus = "ok" | "saturado" | "debil" | "no_golpe";
 
 export interface DetectedHit {
   /** Recorte de ~250 ms desde el inicio del golpe (sin normalizar). */
@@ -38,6 +38,7 @@ export function assessHit(
   samples: Float32Array,
   noiseRms: number,
   cfg = AUDIO_CONFIG,
+  sampleRate?: number,
 ): { peak: number; snrDb: number; status: HitStatus } {
   let peak = 0;
   let clipped = 0;
@@ -50,7 +51,35 @@ export function assessHit(
   let status: HitStatus = "ok";
   if (clipped >= cfg.clipMaxSamples) status = "saturado";
   else if (snrDb < cfg.minSnrDb) status = "debil";
+  else if (!looksLikeTap(samples, sampleRate ?? sampleRateOf(samples, cfg), cfg)) status = "no_golpe";
   return { peak, snrDb, status };
+}
+
+/** La frecuencia de muestreo se deduce de la longitud del recorte (siempre windowMs). */
+function sampleRateOf(samples: Float32Array, cfg: typeof AUDIO_CONFIG) {
+  return Math.round(samples.length / (cfg.windowMs / 1000));
+}
+
+/**
+ * ¿Tiene forma de golpe? Ataque rápido (llega al pico en pocos ms) y cola
+ * apagada al final del recorte. Función pura, sobre la envolvente RMS de 1 ms.
+ */
+export function looksLikeTap(samples: Float32Array, sampleRate: number, cfg = AUDIO_CONFIG): boolean {
+  const frame = Math.max(1, Math.round(sampleRate / 1000));
+  const env: number[] = [];
+  for (let i = 0; i + frame <= samples.length; i += frame) env.push(rms(samples, i, i + frame));
+  if (env.length < 10) return true;
+  let peakIdx = 0;
+  for (let i = 1; i < env.length; i++) if (env[i] > env[peakIdx]) peakIdx = i;
+  const peak = env[peakIdx];
+  let start = peakIdx;
+  while (start > 0 && env[start - 1] > peak * 0.1) start--;
+  const attackMs = ((peakIdx - start) * frame * 1000) / sampleRate;
+  const tailFrames = Math.max(1, Math.round(cfg.tailWindowMs));
+  const tail = env.slice(-tailFrames);
+  const tailRms = Math.sqrt(tail.reduce((a, v) => a + v * v, 0) / tail.length);
+  const tailDb = toDb(tailRms) - toDb(peak);
+  return attackMs <= cfg.maxAttackMs && tailDb <= cfg.maxTailDb;
 }
 
 /**
@@ -122,7 +151,7 @@ export class HitDetector {
       }
       if (this.captureLen >= this.windowLen) {
         const samples = this.capture;
-        const { peak, snrDb, status } = assessHit(samples, this.noiseRms, cfg);
+        const { peak, snrDb, status } = assessHit(samples, this.noiseRms, cfg, this.sampleRate);
         completed = {
           samples,
           sampleRate: this.sampleRate,

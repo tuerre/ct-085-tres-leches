@@ -240,3 +240,35 @@ export function median(values: number[]): number {
   const m = Math.floor(s.length / 2);
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
+
+export interface ReferenceQuality {
+  /** Distancia de cada golpe al resto de la referencia (dejándolo fuera). */
+  distances: number[];
+  /** Índices de golpes atípicos (se descartan de la referencia). */
+  outliers: number[];
+  /** "buena" | "aceptable" | "irregular" según la mediana de distancias. */
+  level: "buena" | "aceptable" | "irregular";
+}
+
+/**
+ * Calidad de la referencia: cada golpe se compara con los DEMÁS golpes de
+ * referencia ("dejar uno fuera"). Un golpe mal dado infla la variación y
+ * haría que todo pareciera "similar"; por eso se detecta y se descarta.
+ */
+export function referenceQuality(hits: HitFeatures[], cfg = AUDIO_CONFIG): ReferenceQuality {
+  if (hits.length < 4) return { distances: hits.map(() => 0), outliers: [], level: "aceptable" };
+  const distances = hits.map((h, i) => distanceTo(buildReference(hits.filter((_, k) => k !== i), cfg), h, cfg).total);
+  // Como máximo se descarta un tercio de los golpes: si hay más "atípicos", la referencia entera es irregular.
+  const maxOut = Math.floor(hits.length / 3);
+  const outliers = distances
+    .map((d, i) => ({ d, i }))
+    .filter((x) => x.d > cfg.referenceOutlier)
+    .sort((a, b) => b.d - a.d)
+    .slice(0, maxOut)
+    .map((x) => x.i)
+    .sort((a, b) => a - b);
+  const kept = distances.filter((_, i) => !outliers.includes(i));
+  const med = median(kept);
+  const level = med <= 1.5 ? "buena" : med <= 2.5 ? "aceptable" : "irregular";
+  return { distances, outliers, level };
+}

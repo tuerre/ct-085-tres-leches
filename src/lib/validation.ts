@@ -10,8 +10,17 @@ import type { Verdict } from "./audio/classify";
 
 export type Truth = "firme" | "hueca";
 
+/**
+ * Unidad de la muestra:
+ *  - "loseta": 3 golpes → un veredicto por loseta (igual que en la inspección real).
+ *  - "golpe": cada golpe por separado (más exigente, útil para ajustar umbrales).
+ */
+export type ValidationUnit = "loseta" | "golpe";
+
 export interface ValidationSample {
   n: number;
+  /** Ausente en datos antiguos: se toma como "golpe". */
+  unit?: ValidationUnit;
   truth: Truth;
   /** Veredicto con la calibración completa (firme + hueca si existe). */
   verdict: Verdict;
@@ -27,6 +36,13 @@ export interface ValidationSample {
   peak: number;
   snrDb: number;
   time: string;
+}
+
+export const unitOf = (s: ValidationSample): ValidationUnit => s.unit ?? "golpe";
+
+/** Solo las muestras de una unidad: losetas y golpes no se mezclan en las cifras. */
+export function byUnit(samples: ValidationSample[], unit: ValidationUnit): ValidationSample[] {
+  return samples.filter((s) => unitOf(s) === unit);
 }
 
 export const VALIDATION_GOAL = { perClass: 20, accuracy: 0.8 };
@@ -86,6 +102,7 @@ export function summarize(
 const CSV_COLUMNS: Array<keyof ValidationSample> = [
   "n",
   "time",
+  "unit",
   "truth",
   "verdict",
   "verdictFirmOnly",
@@ -103,6 +120,6 @@ const CSV_COLUMNS: Array<keyof ValidationSample> = [
 export function toCsv(samples: ValidationSample[]): string {
   const fmt = (v: unknown) =>
     v === undefined || v === null ? "" : typeof v === "number" ? String(Math.round(v * 1000) / 1000) : String(v);
-  const rows = samples.map((s) => CSV_COLUMNS.map((c) => fmt(s[c])).join(","));
+  const rows = samples.map((s) => CSV_COLUMNS.map((c) => fmt(c === "unit" ? unitOf(s) : s[c])).join(","));
   return [CSV_COLUMNS.join(","), ...rows].join("\n");
 }

@@ -80,7 +80,8 @@ export function LiveRipples({
   useEffect(() => {
     const canvas = canvasRef.current;
     const trace = traceRef.current;
-    if (!canvas) return;
+    // Oculto (p. ej. "hidden md:block" en móvil): ancho 0 → no dibujar ni gastar batería.
+    if (!canvas || px < 40) return;
     const ctx = canvas.getContext("2d");
     const tctx = trace?.getContext("2d") ?? null;
     if (!ctx) return;

@@ -53,6 +53,8 @@ export interface Tile {
   result?: TileResult;
   decision?: UserDecision;
   note?: string;
+  /** "No aplica": loseta que no se puede o no se debe golpear (bajo un mueble, inodoro, desagüe). */
+  excluded?: boolean;
 }
 
 export interface Inspection {
@@ -86,4 +88,26 @@ export function makeTiles(rows: number, cols: number): Tile[] {
   const tiles: Tile[] = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) tiles.push({ id: tileId(r, c), row: r, col: c });
   return tiles;
+}
+
+/**
+ * Orden de recorrido en zigzag: la fila A de izquierda a derecha, la B de
+ * derecha a izquierda, etc. Es como se camina realmente sobre un piso.
+ */
+export function serpentineOrder(tiles: Tile[]): Tile[] {
+  return [...tiles].sort((a, b) => {
+    if (a.row !== b.row) return a.row - b.row;
+    return a.row % 2 === 0 ? a.col - b.col : b.col - a.col;
+  });
+}
+
+/** Siguiente loseta sin medir (y no excluida) después de `currentId`, en zigzag. */
+export function nextPendingTile(tiles: Tile[], currentId: string | null): Tile | null {
+  const order = serpentineOrder(tiles);
+  const start = currentId ? order.findIndex((t) => t.id === currentId) : -1;
+  for (let k = 1; k <= order.length; k++) {
+    const t = order[(start + k + order.length) % order.length];
+    if (!t.result && !t.excluded) return t;
+  }
+  return null;
 }

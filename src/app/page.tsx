@@ -1,4 +1,5 @@
 import { HeroFloor } from "@/components/home/HeroFloor";
+import { FloorSection } from "@/components/home/FloorSection";
 import { ButtonLink } from "@/components/ui/Button";
 import { Corners, Eyebrow, Readout } from "@/components/ui/kit";
 import { LIMITS } from "@/components/ui/LimitsNote";
@@ -53,8 +54,8 @@ export default function Home() {
               <ButtonLink href="/inspeccion" className="sm:min-w-56">
                 Iniciar inspección
               </ButtonLink>
-              <ButtonLink href="/captura" variant="secondary" className="sm:min-w-48">
-                Probar micrófono
+              <ButtonLink href="/demo" variant="secondary" className="sm:min-w-48">
+                Ver demo
               </ButtonLink>
             </div>
           </div>
@@ -101,11 +102,32 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ---------- Debajo de la loseta (corte 3D) ---------- */}
+      <section className="grid gap-10 border-t border-line px-4 py-20 sm:px-8 sm:py-28 lg:grid-cols-[220px_1fr]">
+        <Eyebrow className="self-start lg:sticky lg:top-24" index="02">Debajo de la loseta</Eyebrow>
+        <div className="flex flex-col gap-8">
+          <p className="max-w-3xl text-[clamp(1.6rem,3.6vw,2.6rem)] font-medium leading-[1.08] tracking-[-0.035em]">
+            Cuando falta pegamento, la loseta vibra sobre aire. <span className="text-muted">Suena más grave y tarda más en apagarse:</span> como un tambor.
+          </p>
+          <FloorSection />
+          <div className="grid gap-px border border-line bg-line sm:grid-cols-2">
+            <div className="bg-bg p-5">
+              <p className="eyebrow !text-fg">Loseta firme</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted">Golpe seco y corto: la energía pasa al contrapiso. Más agudos, decaimiento rápido.</p>
+            </div>
+            <div className="bg-bg p-5">
+              <p className="eyebrow !text-accent">Loseta con vacío</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted">Resuena: más energía en graves y un sonido que dura más. Eso es lo que Toc Toc mide.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ---------- Cómo funciona ---------- */}
       <section className="border-t border-line px-4 py-20 sm:px-8 sm:py-28">
         <div className="mb-12 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col gap-4">
-            <Eyebrow index="02">Cómo funciona</Eyebrow>
+            <Eyebrow index="03">Cómo funciona</Eyebrow>
             <h2 className="display text-[clamp(2.6rem,6vw,4.5rem)]">
               Tres pasos.
               <br />
@@ -136,7 +158,7 @@ export default function Home() {
 
       {/* ---------- Señal vs IA ---------- */}
       <section className="grid gap-10 border-t border-line px-4 py-20 sm:px-8 sm:py-28 lg:grid-cols-[220px_1fr]">
-        <Eyebrow className="self-start lg:sticky lg:top-24" index="03">Quién hace qué</Eyebrow>
+        <Eyebrow className="self-start lg:sticky lg:top-24" index="04">Quién hace qué</Eyebrow>
         <div className="grid gap-px border border-line bg-line md:grid-cols-2">
           <div className="flex flex-col gap-4 bg-bg p-6">
             <span className="eyebrow !text-fg">Análisis de señal</span>
@@ -163,7 +185,7 @@ export default function Home() {
 
       {/* ---------- Límites ---------- */}
       <section className="grid gap-10 border-t border-line px-4 py-20 sm:px-8 sm:py-28 lg:grid-cols-[220px_1fr]">
-        <Eyebrow className="self-start lg:sticky lg:top-24" index="04">Límites</Eyebrow>
+        <Eyebrow className="self-start lg:sticky lg:top-24" index="05">Límites</Eyebrow>
         <ol className="border-t border-line">
           {LIMITS.map((l, i) => (
             <li key={l} className="grid grid-cols-[3rem_1fr] border-b border-line py-5 text-lg leading-snug tracking-[-0.01em] sm:text-xl">

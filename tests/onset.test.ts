@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { HitDetector, assessHit, detectHitsInBuffer, summarizeNoise } from "@/lib/audio/onset";
+import { HitDetector, assessHit, detectHitsInBuffer, looksLikeTap, summarizeNoise } from "@/lib/audio/onset";
 import { AUDIO_CONFIG } from "@/lib/audio/config";
-import { SR, addNoise, concat, firmTap, hollowTap, noise, silence, tap } from "./synth";
+import { SR, addNoise, concat, firmTap, hollowTap, midTap, noise, silence, tap, voiceLike } from "@/lib/audio/synth";
 
 describe("detección de golpes", () => {
   it("detecta tres golpes separados y recorta 250 ms", () => {
@@ -62,5 +62,30 @@ describe("detección de golpes", () => {
     expect(summarizeNoise(noise(SR, 0.0005)).high).toBe(false);
     expect(summarizeNoise(noise(SR, 0.05)).high).toBe(true);
     expect(AUDIO_CONFIG.noiseHighDb).toBeLessThan(0);
+  });
+});
+
+describe("filtro ¿esto es un golpe?", () => {
+  it("acepta golpes firmes, huecos e intermedios", () => {
+    for (const s of [firmTap(1), hollowTap(2), midTap(3)]) {
+      expect(looksLikeTap(s.subarray(0, Math.round(0.25 * SR)), SR)).toBe(true);
+    }
+  });
+
+  it("rechaza sonidos tipo voz (ataque lento y sostenidos)", () => {
+    const sig = addNoise(concat(silence(200), voiceLike(500), silence(300)), 0.001);
+    const hits = detectHitsInBuffer(sig, SR);
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.every((h) => h.status === "no_golpe")).toBe(true);
+  });
+});
+
+describe("recorrido en zigzag", () => {
+  it("alterna el sentido por fila y salta excluidas y medidas", async () => {
+    const { makeTiles, serpentineOrder, nextPendingTile } = await import("@/lib/types");
+    const tiles = makeTiles(2, 3);
+    expect(serpentineOrder(tiles).map((t) => t.id)).toEqual(["A1", "A2", "A3", "B3", "B2", "B1"]);
+    tiles[5].excluded = true; // B3
+    expect(nextPendingTile(tiles, "A3")?.id).toBe("B2");
   });
 });

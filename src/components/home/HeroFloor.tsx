@@ -3,9 +3,11 @@
  * Visual del inicio: un piso en perspectiva que se "golpea" loseta por loseta.
  * Es una SIMULACIÓN ILUSTRATIVA (se rotula así): los valores no son mediciones.
  * Con prefers-reduced-motion se muestra el estado final, sin animación.
+ * La animación se pausa cuando sale de pantalla o la pestaña está oculta.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { useInView } from "@/hooks/useInView";
 import { VERDICT_UI, VerdictIcon } from "@/components/inspeccion/verdict";
 import type { Verdict } from "@/lib/audio/classify";
 import { tileId } from "@/lib/types";
@@ -30,12 +32,14 @@ export function HeroFloor() {
   const reduced = useReducedMotion();
   const [step, setStep] = useState(0); // cuántas losetas se han golpeado
   const total = ROWS * COLS;
+  const root = useRef<HTMLDivElement>(null);
+  const { active: inView } = useInView(root);
 
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || !inView) return;
     const id = setInterval(() => setStep((s) => (s >= total + 6 ? 0 : s + 1)), 520);
     return () => clearInterval(id);
-  }, [reduced, total]);
+  }, [reduced, inView, total]);
 
   const shown = reduced ? total : Math.min(step, total);
   const current = shown > 0 ? shown - 1 : -1;
@@ -43,7 +47,7 @@ export function HeroFloor() {
   const flagged = PATTERN.slice(0, shown).filter((v) => v === "distinto").length;
 
   return (
-    <div className="relative flex flex-col gap-6">
+    <div ref={root} className="relative flex flex-col gap-6">
       <div className="relative mx-auto aspect-[4/3] w-full max-w-[560px]" style={{ perspective: "1100px" }}>
         <div
           className="absolute inset-[8%_6%] grid gap-[4px] bg-grout p-[4px] shadow-[0_60px_80px_-30px_rgb(0_0_0/0.9)]"

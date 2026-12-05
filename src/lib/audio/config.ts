@@ -41,12 +41,27 @@ export const AUDIO_CONFIG = {
   minSnrDb: 24,
   /** Velocidad de adaptación del ruido de fondo entre golpes (0–1, por bloque). */
   noiseAdaptRate: 0.002,
+  /**
+   * Filtro "¿esto es un golpe?". Un golpe sube de golpe y se apaga; la voz,
+   * una tos o una puerta suben despacio o se sostienen.
+   */
+  /** Tiempo máximo desde el 10 % del pico hasta el pico (ms). */
+  maxAttackMs: 8,
+  /** Ventana final del recorte donde el sonido ya debe haberse apagado (ms). */
+  tailWindowMs: 60,
+  /** Nivel máximo de esa ventana final respecto al pico de la envolvente (dB). */
+  maxTailDb: -10,
 
   // ---------- Calibración ----------
   /** Golpes mínimos en la loseta firme de referencia. */
   minReferenceHits: 5,
   /** Golpes por loseta durante el escaneo. */
   hitsPerTile: 3,
+  /**
+   * Un golpe de referencia es atípico si, comparado con los demás golpes de
+   * referencia, se aleja más que esta distancia (en desviaciones).
+   */
+  referenceOutlier: 3.5,
 
   // ---------- Características ----------
   /** Bandas de energía (Hz). Se reporta la fracción de energía en cada una. */

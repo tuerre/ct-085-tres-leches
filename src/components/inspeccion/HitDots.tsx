@@ -3,6 +3,13 @@ import type { DetectedHit } from "@/lib/audio/onset";
 export const REJECT_TEXT: Record<Exclude<DetectedHit["status"], "ok">, string> = {
   saturado: "Golpe saturado. Golpea más suave o aleja un poco el teléfono, y repítelo.",
   debil: "Golpe muy débil. Golpea más firme o acerca el teléfono, y repítelo.",
+  no_golpe: "Eso no sonó a golpe (voz, ruido o algo arrastrado). No se contó: repite el golpe.",
+};
+
+const REJECT_LABEL: Record<Exclude<DetectedHit["status"], "ok">, string> = {
+  saturado: "Saturado",
+  debil: "Débil",
+  no_golpe: "Ignorado",
 };
 
 /** Contador de golpes: segmentos que se llenan, como un medidor. */
@@ -30,7 +37,7 @@ export function RejectNotice({ status }: { status: DetectedHit["status"] | null 
   if (!status || status === "ok") return null;
   return (
     <p role="alert" className="flex gap-3 border-l-2 border-warn bg-warn/[0.06] px-3 py-2.5 text-sm text-fg">
-      <span className="eyebrow !text-warn">{status === "saturado" ? "Saturado" : "Débil"}</span>
+      <span className="eyebrow shrink-0 !text-warn">{REJECT_LABEL[status]}</span>
       <span>{REJECT_TEXT[status]}</span>
     </p>
   );

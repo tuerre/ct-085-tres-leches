@@ -4,6 +4,7 @@
  *  1) pedir permiso de micrófono, 2) medir el ruido ambiental 2 s.
  */
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { StepShell } from "@/components/ui/StepShell";
 import { Readout } from "@/components/ui/kit";
@@ -13,7 +14,18 @@ import type { AudioEngine } from "@/lib/audio/engine";
 import { AUDIO_CONFIG } from "@/lib/audio/config";
 import { summarizeNoise } from "@/lib/audio/onset";
 
-export function MicPermission({ status, onStart, index }: { status: MicStatus; onStart: () => void; index?: string }) {
+export function MicPermission({
+  status,
+  onStart,
+  onFileMode,
+  index,
+}: {
+  status: MicStatus;
+  onStart: () => void;
+  /** Si se pasa, ofrece seguir sin micrófono subiendo grabaciones. */
+  onFileMode?: () => void;
+  index?: string;
+}) {
   const isError = status !== "idle" && status !== "requesting" && status !== "ready";
   return (
     <StepShell
@@ -21,16 +33,23 @@ export function MicPermission({ status, onStart, index }: { status: MicStatus; o
       label="Micrófono"
       title={
         <>
-          Préstanos
+          Activa el
           <br />
-          tu oído.
+          micrófono.
         </>
       }
       description="Toc Toc escucha cada golpe en tu dispositivo: el audio no se envía a ningún servidor. Apagamos la cancelación de eco y de ruido del navegador para oír el sonido tal cual es."
       actions={
-        <Button onClick={onStart} disabled={status === "requesting"} arrow>
-          {status === "requesting" ? "Esperando permiso…" : isError ? "Reintentar" : "Activar micrófono"}
-        </Button>
+        <>
+          <Button onClick={onStart} disabled={status === "requesting"} arrow>
+            {status === "requesting" ? "Esperando permiso…" : isError ? "Reintentar" : "Activar micrófono"}
+          </Button>
+          {onFileMode && (
+            <Button variant={isError ? "secondary" : "ghost"} size="md" onClick={onFileMode}>
+              Seguir sin micrófono (subir grabaciones)
+            </Button>
+          )}
+        </>
       }
     >
       <ul className="grid grid-cols-3 border-y border-line">
@@ -48,6 +67,13 @@ export function MicPermission({ status, onStart, index }: { status: MicStatus; o
         <div role="alert" className="border-l-2 border-bad bg-bad/[0.07] px-4 py-3 text-sm">
           <p className="eyebrow mb-1 !text-bad">Sin acceso al micrófono</p>
           {MIC_MESSAGES[status]}
+          <p className="mt-2 text-muted">
+            Para diagnosticar el micrófono sin crear una inspección, abre la{" "}
+            <Link href="/captura" className="text-fg underline underline-offset-4">
+              prueba de captura
+            </Link>
+            .
+          </p>
         </div>
       )}
     </StepShell>

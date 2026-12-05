@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summarize, toCsv, type ValidationSample } from "@/lib/validation";
+import { byUnit, summarize, toCsv, type ValidationSample } from "@/lib/validation";
 import type { Verdict } from "@/lib/audio/classify";
 
 function s(n: number, truth: "firme" | "hueca", verdict: Verdict, firmOnly: Verdict = verdict): ValidationSample {
@@ -55,7 +55,18 @@ describe("resumen de validación", () => {
   it("exporta CSV con encabezado", () => {
     const csv = toCsv([s(1, "firme", "similar")]);
     const [head, row] = csv.split("\n");
-    expect(head.startsWith("n,time,truth,verdict")).toBe(true);
-    expect(row).toContain("firme,similar,similar");
+    expect(head.startsWith("n,time,unit,truth,verdict")).toBe(true);
+    expect(row).toContain("golpe,firme,similar,similar");
+  });
+
+  it("separa las muestras por loseta y por golpe (los datos antiguos cuentan como golpe)", () => {
+    const old = s(1, "firme", "similar");
+    const tile = { ...s(2, "hueca", "distinto"), unit: "loseta" as const };
+    expect(byUnit([old, tile], "golpe")).toEqual([old]);
+    expect(byUnit([old, tile], "loseta")).toEqual([tile]);
+    const csv = toCsv([old, tile]).split(String.fromCharCode(10));
+    expect(csv[0].split(",")[2]).toBe("unit");
+    expect(csv[1].split(",")[2]).toBe("golpe");
+    expect(csv[2].split(",")[2]).toBe("loseta");
   });
 });

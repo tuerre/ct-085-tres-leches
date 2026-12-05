@@ -1,7 +1,8 @@
 /**
- * Señales sintéticas para pruebas: un golpe se modela como una suma de
- * senoidales amortiguadas. Firme ≈ agudo y corto; hueco ≈ más grave y largo.
- * Solo sirven para probar el código, no reemplazan la validación con losetas reales.
+ * Señales SINTÉTICAS: un golpe se modela como una suma de senoidales
+ * amortiguadas. Firme ≈ agudo y corto; hueco ≈ más grave y largo.
+ * Se usan en las pruebas automáticas y en el modo demo (rotulado "datos de prueba").
+ * No reemplazan la validación con losetas reales.
  */
 export const SR = 48000;
 
@@ -69,4 +70,25 @@ export function addNoise(sig: Float32Array, amp: number, seed = 3): Float32Array
 
 export function silence(ms: number) {
   return new Float32Array(Math.round((ms / 1000) * SR));
+}
+
+/** Golpe intermedio (adherencia parcial): queda entre firme y hueco. */
+export function midTap(seed = 1, amp = 0.5) {
+  const r = rng(seed);
+  const j = 1 + (r() - 0.5) * 0.04;
+  return tap({ freqs: [1150 * j, 1900 * j, 3000 * j], decayMs: 40 * (1 + (r() - 0.5) * 0.1), amp, seed });
+}
+
+/** Sonido tipo voz: ataque lento (~40 ms) y sostenido. NO es un golpe. */
+export function voiceLike(ms = 400, amp = 0.3, f0 = 180): Float32Array {
+  const len = Math.round((ms / 1000) * SR);
+  const out = new Float32Array(len);
+  for (let i = 0; i < len; i++) {
+    const t = i / SR;
+    const env = Math.min(1, t / 0.04);
+    let v = 0;
+    for (let h = 1; h <= 6; h++) v += Math.sin(2 * Math.PI * f0 * h * t) / h;
+    out[i] = (v / 2.5) * env * amp;
+  }
+  return out;
 }

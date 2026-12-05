@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fft, nextPow2 } from "@/lib/audio/fft";
 import { compactSpectrum, decayTimeMs, extractFeatures } from "@/lib/audio/features";
-import { SR, addNoise, firmTap, hollowTap, tap } from "./synth";
+import { SR, addNoise, firmTap, hollowTap, tap } from "@/lib/audio/synth";
 
 const cut = (s: Float32Array) => s.subarray(0, Math.round(0.25 * SR));
 

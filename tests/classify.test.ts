@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildReference, classifyHit, classifyTile, verdictFromScore } from "@/lib/audio/classify";
+import { buildReference, classifyHit, classifyTile, referenceQuality, verdictFromScore } from "@/lib/audio/classify";
 import { extractFeatures } from "@/lib/audio/features";
-import { SR, addNoise, firmTap, hollowTap } from "./synth";
+import { SR, addNoise, firmTap, hollowTap } from "@/lib/audio/synth";
 
 const feat = (s: Float32Array, seed: number) =>
   extractFeatures(addNoise(s, 0.002, seed).subarray(0, Math.round(0.25 * SR)), SR);
@@ -52,5 +52,19 @@ describe("clasificación con ambas referencias", () => {
     expect(verdictFromScore(0.5, true)).toBe("dudoso");
     expect(verdictFromScore(0.2, true)).toBe("similar");
     expect(verdictFromScore(0.8, true)).toBe("distinto");
+  });
+});
+
+describe("calidad de la referencia", () => {
+  it("una referencia consistente es buena y sin atípicos", () => {
+    const q = referenceQuality(firmRef);
+    expect(q.outliers).toEqual([]);
+    expect(q.level).toBe("buena");
+  });
+
+  it("detecta un golpe mal dado dentro de la referencia", () => {
+    const mixed = [...firmRef.slice(0, 4), feat(hollowTap(99), 99), firmRef[4]];
+    const q = referenceQuality(mixed);
+    expect(q.outliers).toEqual([4]);
   });
 });
