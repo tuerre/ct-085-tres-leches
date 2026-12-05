@@ -5,9 +5,9 @@
  * si no hay, la preferencia del sistema.
  */
 import { useSyncExternalStore } from "react";
+import { THEME_KEY } from "@/lib/themeScript";
 
 export type Theme = "light" | "dark";
-export const THEME_KEY = "toctoc:tema";
 
 function subscribe(cb: () => void) {
   const mo = new MutationObserver(cb);
@@ -45,6 +45,3 @@ export function rgbTriplet(color: string): string {
   const m = color.match(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i);
   return m ? `${m[1]}, ${m[2]}, ${m[3]}` : "128, 128, 128";
 }
-
-/** Script que se inyecta en <head>: fija el tema antes del primer pintado. */
-export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("${THEME_KEY}");if(t!=="light"&&t!=="dark"){t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="dark"}})();`;

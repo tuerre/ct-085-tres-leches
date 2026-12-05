@@ -15,6 +15,8 @@ import type { AssistantResult } from "@/lib/assistant";
 import { LimitsNote } from "@/components/ui/LimitsNote";
 import { StepShell } from "@/components/ui/StepShell";
 import { ButtonLink } from "@/components/ui/Button";
+import { ShareActions } from "@/components/reporte/ShareActions";
+import { badCornersOf, factsOf, findingLine, findingsOf } from "@/lib/summary";
 import { Readout } from "@/components/ui/kit";
 
 export function ReportView() {
@@ -91,7 +93,7 @@ export function ReportView() {
   const measured = active.filter((t) => t.result);
   const excluded = insp.tiles.length - active.length;
   const count = (v: string) => measured.filter((t) => t.result!.verdict === v).length;
-  const findings = measured.filter((t) => t.result!.verdict !== "similar");
+  const findings = findingsOf(insp);
   const tile = insp.tiles.find((t) => t.id === selected) ?? null;
 
   return (
@@ -135,12 +137,27 @@ export function ReportView() {
         </p>
       )}
 
+      <div className="flex flex-col gap-3">
+        <ShareActions inspection={insp} />
+        <dl className="grid gap-x-8 sm:grid-cols-2">
+          {factsOf(insp).map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-4 border-b border-line py-2 text-sm">
+              <dt className="text-muted">{k}</dt>
+              <dd className="text-right">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <ButtonLink href={`/acta?id=${insp.id}`} variant="ghost" size="md" className="no-print self-start">
+          Preparar acta de observaciones
+        </ButtonLink>
+      </div>
+
       <div className="flex flex-col gap-4">
         <TileGrid tiles={insp.tiles} cols={insp.cols} selectedId={selected} onSelect={(t) => open(t.id)} />
         <Legend withExcluded={excluded > 0} />
       </div>
 
-      <div ref={detailRef} className="scroll-mt-24">
+      <div ref={detailRef} className="no-print scroll-mt-24">
         {tile && <TileDetail inspection={insp} tile={tile} onChange={updateTile} onClose={close} />}
       </div>
 
@@ -176,6 +193,8 @@ export function ReportView() {
                       )}
                     </span>
                     <span className="text-sm text-muted">{t.result!.reason}</span>
+                    {badCornersOf(t).length > 0 && <span className="text-sm">{findingLine(t)}.</span>}
+                    {t.note && <span className="text-sm">Nota: {t.note}</span>}
                   </span>
                   <span aria-hidden className="eyebrow pt-1">
                     Ver →

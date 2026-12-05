@@ -153,15 +153,40 @@ body::before {
   }
 }
 
-/* Vista de impresión del reporte (Exportar a PDF). */
+/* Vista de impresión del reporte y del acta (Guardar en PDF): siempre en claro. */
 @media print {
+  :root,
+  [data-theme="dark"],
+  [data-theme="light"] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f4f4f1;
+    --grout: #b9b8b0;
+    --line: rgb(0 0 0 / 0.15);
+    --line-strong: rgb(0 0 0 / 0.35);
+    --fg: #000000;
+    --muted: #3d3d38;
+    --dim: #55554f;
+    --accent: #05564f;
+    --ok: #14602d;
+    --warn: #714800;
+    --bad: #99200f;
+    color-scheme: light;
+  }
   html,
   body {
     background: #fff !important;
     color: #000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   body::before,
   .no-print {
     display: none !important;
+  }
+  li,
+  tr,
+  [role="grid"] {
+    break-inside: avoid;
   }
 }
