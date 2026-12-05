@@ -4,8 +4,9 @@
  * Se usa igual con el micrófono en vivo que con archivos de audio subidos.
  */
 import { AUDIO_CONFIG } from "./config";
+import { powerSpectrum } from "./fft";
 
-export type HitStatus = "ok" | "saturado" | "debil" | "no_golpe";
+export type HitStatus = "ok" | "saturado" | "debil" | "ruido" | "no_golpe";
 
 export interface DetectedHit {
   /** Recorte de ~250 ms desde el inicio del golpe (sin normalizar). */
@@ -51,8 +52,35 @@ export function assessHit(
   let status: HitStatus = "ok";
   if (clipped >= cfg.clipMaxSamples) status = "saturado";
   else if (snrDb < cfg.minSnrDb) status = "debil";
-  else if (!looksLikeTap(samples, sampleRate ?? sampleRateOf(samples, cfg), cfg)) status = "no_golpe";
+  else {
+    const sr = sampleRate ?? sampleRateOf(samples, cfg);
+    if (!looksLikeTap(samples, sr, cfg) || looksLikeNoiseBurst(samples, sr, cfg)) status = "no_golpe";
+    else if (headroomDb(samples, sr, noiseRms) < cfg.minHeadroomDb) status = "ruido";
+  }
   return { peak, snrDb, status };
+}
+
+/** Pico de la envolvente RMS (1 ms) respecto al ruido de fondo, en dB. */
+export function headroomDb(samples: Float32Array, sampleRate: number, noiseRms: number): number {
+  const frame = Math.max(1, Math.round(sampleRate / 1000));
+  let top = 0;
+  for (let i = 0; i + frame <= samples.length; i += frame) top = Math.max(top, rms(samples, i, i + frame));
+  return toDb(top) - toDb(Math.max(noiseRms, 1e-6));
+}
+
+/** ¿Es un estallido de ruido (palmada, roce) y no una resonancia? Planitud espectral de los primeros 30 ms. */
+export function looksLikeNoiseBurst(samples: Float32Array, sampleRate: number, cfg = AUDIO_CONFIG): boolean {
+  const { power, binHz } = powerSpectrum(samples.subarray(0, Math.round(sampleRate * 0.03)), sampleRate);
+  const [fMin, fMax] = cfg.dominantRange;
+  let logSum = 0;
+  let sum = 0;
+  let n = 0;
+  for (let k = Math.ceil(fMin / binHz); k <= Math.min(power.length - 1, Math.floor(fMax / binHz)); k++) {
+    logSum += Math.log(power[k] + 1e-20);
+    sum += power[k];
+    n++;
+  }
+  return n > 0 && Math.exp(logSum / n) / (sum / n + 1e-20) > cfg.maxFlatness;
 }
 
 /** La frecuencia de muestreo se deduce de la longitud del recorte (siempre windowMs). */

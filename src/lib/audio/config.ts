@@ -23,8 +23,8 @@ export const AUDIO_CONFIG = {
   // ---------- Detección de golpes ----------
   /** Tamaño del bloque de análisis (muestras). ~2.7 ms a 48 kHz. */
   hopSize: 128,
-  /** El golpe empieza cuando la energía del bloque supera el ruido por este factor (RMS). ~18 dB. */
-  onsetFactor: 8,
+  /** El golpe empieza cuando la energía del bloque supera el ruido por este factor (RMS). ~12 dB. Bajo a propósito: es mejor oír un golpe flojo y avisar. */
+  onsetFactor: 4,
   /** Umbral absoluto mínimo de RMS para considerar un golpe (evita disparos en silencio total). */
   onsetMinRms: 0.008,
   /** Longitud del recorte desde el inicio del golpe (ms). */
@@ -39,6 +39,24 @@ export const AUDIO_CONFIG = {
   clipMaxSamples: 3,
   /** Relación pico/ruido mínima (dB). Por debajo, el golpe es demasiado débil. */
   minSnrDb: 24,
+  /**
+   * Margen mínimo (dB) entre el pico de la envolvente y el ruido para poder
+   * medir una caída de 20 dB. Con menos, la loseta parecería resonar para
+   * siempre: se pide repetir en vez de acusarla.
+   */
+  minHeadroomDb: 20,
+  /**
+   * Planitud espectral máxima de los primeros 30 ms (0 = tonos, ~0,55 = ruido
+   * puro). Una loseta resuena en pocas frecuencias; una palmada es ruido.
+   * Valor ajustado con señales sintéticas: revisar con losetas reales.
+   */
+  maxFlatness: 0.35,
+  /** Piso del espectro (dB bajo el máximo): lo más débil se trata como ruido. */
+  spectralFloorDb: 35,
+  /** Tramo desde el inicio del golpe que se analiza en frecuencia (ms): más largo solo suma ruido. */
+  analysisMs: 80,
+  /** Cuánto del espectro de ruido (medido en la cola del recorte) se resta. */
+  noiseSubtraction: 1.5,
   /** Velocidad de adaptación del ruido de fondo entre golpes (0–1, por bloque). */
   noiseAdaptRate: 0.002,
   /**

@@ -210,28 +210,34 @@ export function classifyTile(cal: Calibration, hits: HitFeatures[], cfg = AUDIO_
   };
 }
 
+/** Diferencias respecto a la firme dichas como las diría alguien en obra. */
+export function describeDifferences(z: Record<Group, number>): string[] {
+  const out: string[] = [];
+  const lower = Math.max(-z.logDominant, -z.logCentroid, z.lowBandRatio);
+  const higher = Math.max(z.logDominant, z.logCentroid, -z.lowBandRatio);
+  if (lower >= 2 && lower >= higher) out.push("suena más grave");
+  else if (higher >= 2) out.push("suena más agudo");
+  if (z.logDecay >= 2) out.push("tarda más en apagarse");
+  else if (z.logDecay <= -2) out.push("se apaga antes");
+  if (!out.length && Math.abs(z.mfcc) >= 2) out.push("tiene otro timbre");
+  return out;
+}
+
 function explain(h: HitClassification, verdict: Verdict, agreement: boolean, twoRef: boolean): string {
   if (!agreement) return "Los golpes no coinciden entre sí (uno parecido a la referencia y otro distinto). Repite los golpes.";
-  if (h.outlier) return "El sonido no se parece ni a la referencia firme ni a la hueca. Revisa el golpe o el material.";
-  const top = GROUPS.map((g) => ({ g, z: h.distFirm.z[g] }))
-    .sort((a, b) => Math.abs(b.z) - Math.abs(a.z))
-    .slice(0, 2)
-    .map(({ g, z }) =>
-      g === "mfcc"
-        ? `timbre a ${Math.abs(z).toFixed(1)} desv.`
-        : `${GROUP_LABELS[g]} ${z >= 0 ? "+" : "−"}${Math.abs(z).toFixed(1)} desv.`,
-    )
-    .join(", ");
-  const base = twoRef
-    ? `Distancia a firme ${h.distFirm.total.toFixed(1)} y a hueca ${h.distHollow!.total.toFixed(1)} (r = ${h.ratio!.toFixed(2)}).`
-    : `Distancia a la referencia firme: ${h.distFirm.total.toFixed(1)} desv.`;
+  if (h.outlier) return "El sonido no se parece ni a la loseta firme ni a la hueca. Revisa cómo diste el golpe o si es otro material.";
+  const diffs = describeDifferences(h.distFirm.z);
+  const detail = diffs.length ? `: ${diffs.join(" y ")}` : "";
   const lead =
     verdict === "similar"
       ? "Suena parecido a la loseta firme."
       : verdict === "distinto"
-        ? "Suena distinto a la loseta firme."
-        : "Queda entre parecido y distinto.";
-  return `${lead} ${base} Mayores diferencias: ${top}`;
+        ? `Suena distinto a la loseta firme${detail}.`
+        : `Queda entre parecido y distinto${detail}.`;
+  const numbers = twoRef
+    ? `Cercanía a la hueca: ${Math.round(h.ratio! * 100)} %.`
+    : `Se aleja ${h.distFirm.total.toFixed(1).replace(".", ",")} veces la variación normal de la referencia.`;
+  return `${lead} ${numbers}`;
 }
 
 /** Mediana simple (para mostrar valores medidos). */

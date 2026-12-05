@@ -47,13 +47,18 @@ export function fft(re: Float64Array, im: Float64Array): void {
  * Espectro de potencia con ventana de Hann y relleno de ceros.
  * Devuelve la potencia por bin (0..N/2) y la resolución en Hz por bin.
  */
-export function powerSpectrum(samples: ArrayLike<number>, sampleRate: number) {
+export function powerSpectrum(samples: ArrayLike<number>, sampleRate: number, window: "hann" | "golpe" = "hann") {
   const n = nextPow2(samples.length);
   const re = new Float64Array(n);
   const im = new Float64Array(n);
   const L = samples.length;
   for (let i = 0; i < L; i++) {
-    const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (L - 1));
+    // "golpe": entrada muy corta y salida suave. Con Hann el ataque, que está al
+    // principio del recorte, quedaría casi anulado.
+    const w =
+      window === "hann"
+        ? 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (L - 1))
+        : Math.min(1, (i + 1) / (sampleRate * 0.002)) * (i < L / 2 ? 1 : 0.5 + 0.5 * Math.cos((Math.PI * (i - L / 2)) / (L / 2)));
     re[i] = samples[i] * w;
   }
   fft(re, im);

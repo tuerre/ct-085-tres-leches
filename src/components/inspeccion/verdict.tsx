@@ -49,9 +49,10 @@ export const VERDICT_UI: Record<
 };
 
 export const CONFIDENCE_LABEL: Record<Confidence, string> = {
-  alta: "Confianza alta",
-  media: "Confianza media",
-  baja: "Confianza baja",
+  // "Margen": qué tan lejos quedó del límite. No es una probabilidad de acierto.
+  alta: "Margen alto",
+  media: "Margen medio",
+  baja: "Margen estrecho",
 };
 
 /** Icono de cada estado (formas distintas, legibles sin color). */

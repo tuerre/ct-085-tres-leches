@@ -2,13 +2,15 @@ import type { DetectedHit } from "@/lib/audio/onset";
 
 export const REJECT_TEXT: Record<Exclude<DetectedHit["status"], "ok">, string> = {
   saturado: "Golpe saturado. Golpea más suave o aleja un poco el teléfono, y repítelo.",
-  debil: "Golpe muy débil. Golpea más firme o acerca el teléfono, y repítelo.",
+  debil: "Te oí, pero muy bajito. Golpea más firme o acerca el teléfono, y repítelo.",
+  ruido: "Hay mucha bulla para medir bien este golpe. Golpea más fuerte, acerca el teléfono o espera silencio.",
   no_golpe: "Eso no sonó a golpe (voz, ruido o algo arrastrado). No se contó: repite el golpe.",
 };
 
 const REJECT_LABEL: Record<Exclude<DetectedHit["status"], "ok">, string> = {
   saturado: "Saturado",
   debil: "Débil",
+  ruido: "Bulla",
   no_golpe: "Ignorado",
 };
 

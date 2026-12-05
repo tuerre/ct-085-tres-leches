@@ -22,7 +22,8 @@ describe("clasificación con solo referencia firme", () => {
   it("una loseta hueca sale distinta y explica por qué", () => {
     const r = classifyTile(cal, [31, 32, 33].map((s) => feat(hollowTap(s), s)));
     expect(r.verdict).toBe("distinto");
-    expect(r.reason).toMatch(/desv\./);
+    expect(r.reason).toMatch(/más grave/);
+    expect(r.reason).toMatch(/tarda más en apagarse/);
   });
 
   it("si los golpes se contradicen, el resultado es dudoso", () => {

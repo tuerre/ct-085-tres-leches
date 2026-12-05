@@ -28,6 +28,7 @@ import { TileGrid } from "./TileGrid";
 import { CONFIDENCE_LABEL, Legend, VerdictBadge } from "./verdict";
 import { HitDots, RejectNotice } from "./HitDots";
 import { PostureTip } from "./PostureTip";
+import { SilenceHint } from "./SilenceHint";
 
 interface Props {
   inspection: Inspection;
@@ -148,6 +149,8 @@ export function ScanStep({ inspection, engine, noiseRms, onChange, onRecalibrate
   };
 
   const toggleExcluded = (t: Tile) => {
+    if (!t.excluded && t.result && !window.confirm(`${t.id} ya está medida. Si la marcas «no aplica», esa medición se borra. ¿Seguir?`))
+      return;
     const tiles = inspection.tiles.map((x) =>
       x.id === t.id ? { ...x, excluded: !x.excluded, result: x.excluded ? x.result : undefined, decision: undefined } : x,
     );
@@ -252,6 +255,7 @@ export function ScanStep({ inspection, engine, noiseRms, onChange, onRecalibrate
               </>
             ))}
           {!naMode && <RejectNotice status={rejected} />}
+          {engine && !naMode && !paused && selectedId && !rejected && <SilenceHint key={`${selectedId}-${hits.length}-${pulse}`} />}
           {engine && <LevelMeter analyser={engine.analyser} className="md:hidden" />}
           <TileGrid
             tiles={inspection.tiles}

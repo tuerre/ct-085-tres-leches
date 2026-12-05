@@ -24,6 +24,7 @@ import { Panel, Readout } from "@/components/ui/kit";
 import { Button } from "@/components/ui/Button";
 import { RejectNotice } from "./HitDots";
 import { PostureTip } from "./PostureTip";
+import { SilenceHint } from "./SilenceHint";
 
 interface Props {
   kind: "firme" | "hueca";
@@ -46,6 +47,7 @@ export function CalibrationStep({ kind, engine, noiseRms, onDone, onSkip, index 
   const [hits, setHits] = useState<DetectedHit[]>([]);
   const [rejected, setRejected] = useState<DetectedHit["status"] | null>(null);
   const [pulse, setPulse] = useState(0);
+  const [askSkip, setAskSkip] = useState(false);
   const target = AUDIO_CONFIG.minReferenceHits;
   useWakeLock(true);
 
@@ -108,11 +110,17 @@ export function CalibrationStep({ kind, engine, noiseRms, onDone, onSkip, index 
               ← Deshacer último
             </button>
             {onSkip && (
-              <button type="button" onClick={onSkip} className="eyebrow py-2 hover:!text-fg">
-                Omitir paso →
+              <button type="button" onClick={askSkip ? onSkip : () => setAskSkip(true)} className="eyebrow py-2 hover:!text-fg">
+                {askSkip ? "Omitir igual →" : "Omitir paso →"}
               </button>
             )}
           </div>
+          {askSkip && (
+            <p role="alert" className="border-l-2 border-warn bg-warn/[0.06] px-3 py-2.5 text-sm">
+              Sin una loseta hueca de ejemplo, Toc Toc solo sabe decir si algo suena distinto a la firme: habrá menos
+              certeza y no podrá decir si suena a hueco. Toca «Omitir igual» para seguir.
+            </p>
+          )}
         </>
       }
     >
@@ -158,6 +166,7 @@ export function CalibrationStep({ kind, engine, noiseRms, onDone, onSkip, index 
         )}
       </div>
       <RejectNotice status={rejected} />
+      {engine && !rejected && <SilenceHint key={`${hits.length}-${pulse}`} />}
 
       {lastF && (
         <Panel className="p-4">

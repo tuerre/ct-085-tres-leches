@@ -44,6 +44,11 @@ export function decayTimeMs(samples: Float32Array, sampleRate: number, cfg = AUD
     env.push(Math.sqrt(s / frame));
   }
   if (env.length === 0) return 0;
+  // Se resta la potencia del ruido de fondo (estimada en los cuadros más
+  // silenciosos del recorte) para que la bulla no alargue el decaimiento.
+  const quiet = env.map((v) => v * v).sort((a, b) => a - b).slice(0, Math.max(1, Math.floor(env.length * 0.2)));
+  const floor = (quiet.reduce((a, v) => a + v, 0) / quiet.length) * 1.3;
+  for (let i = 0; i < env.length; i++) env[i] = Math.sqrt(Math.max(env[i] * env[i] - floor, 0));
   let peakIdx = 0;
   for (let i = 1; i < env.length; i++) if (env[i] > env[peakIdx]) peakIdx = i;
   const target = env[peakIdx] * Math.pow(10, -cfg.decayDropDb / 20);
@@ -102,13 +107,38 @@ export function mfccFromPower(
   return out.slice(1); // sin c0
 }
 
+/**
+ * Espectro del golpe con el ruido restado. El ruido se mide en la cola del
+ * recorte (donde el golpe ya se apagó), con la misma ventana, y se suaviza
+ * entre frecuencias vecinas para no restar a saltos.
+ */
+export function cleanSpectrum(data: Float32Array, sampleRate: number, cfg = AUDIO_CONFIG) {
+  const len = Math.min(data.length, Math.round((cfg.analysisMs / 1000) * sampleRate));
+  const { power, binHz } = powerSpectrum(data.subarray(0, len), sampleRate, "golpe");
+  const tail = powerSpectrum(data.subarray(data.length - len), sampleRate, "golpe").power;
+  const R = 12;
+  const acc = new Float64Array(tail.length + 1);
+  for (let k = 0; k < tail.length; k++) acc[k + 1] = acc[k] + tail[k];
+  let top = 0;
+  const clean = power.map((p, k) => {
+    const lo = Math.max(0, k - R);
+    const hi = Math.min(tail.length, k + R + 1);
+    const v = Math.max(p - (cfg.noiseSubtraction * (acc[hi] - acc[lo])) / (hi - lo), 0);
+    if (k * binHz >= cfg.dominantRange[0] && k * binHz <= cfg.dominantRange[1]) top = Math.max(top, v);
+    return v;
+  });
+  // Piso relativo al máximo: se aplica igual a la referencia y a cada golpe.
+  const floor = top * Math.pow(10, -cfg.spectralFloorDb / 10);
+  return { power: clean.map((v) => Math.max(v - floor, 0)), floored: clean.map((v) => Math.max(v, floor)), binHz };
+}
+
 export function extractFeatures(
   samples: Float32Array,
   sampleRate: number,
   cfg = AUDIO_CONFIG,
 ): HitFeatures {
   const { data, peak } = normalizePeak(samples);
-  const { power, binHz } = powerSpectrum(data, sampleRate);
+  const { power, floored, binHz } = cleanSpectrum(data, sampleRate, cfg);
   const [fMin, fMax] = cfg.dominantRange;
   const kMin = Math.max(1, Math.floor(fMin / binHz));
   const kMax = Math.min(power.length - 1, Math.ceil(fMax / binHz));
@@ -141,7 +171,7 @@ export function extractFeatures(
     bandRatios,
     lowBandRatio: bandRatios[0] + bandRatios[1] + bandRatios[2],
     decayMs: decayTimeMs(data, sampleRate, cfg),
-    mfcc: mfccFromPower(power, binHz, cfg),
+    mfcc: mfccFromPower(floored, binHz, cfg),
     peak,
   };
 }
