@@ -1,5 +1,6 @@
 import { Hero } from "@/components/home/Hero";
 import { HeroFloor } from "@/components/home/HeroFloor";
+import { ObraStory } from "@/components/home/ObraStory";
 import { ButtonLink } from "@/components/ui/Button";
 import { Eyebrow } from "@/components/ui/kit";
 import { LIMITS } from "@/components/ui/LimitsNote";
@@ -31,6 +32,7 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <ObraStory />
 
       {/* ---------- Problema ---------- */}
       <section className="py-24 sm:py-32">
