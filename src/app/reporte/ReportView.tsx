@@ -10,6 +10,8 @@ import type { Inspection, Tile } from "@/lib/types";
 import { TileGrid } from "@/components/inspeccion/TileGrid";
 import { Legend, VerdictBadge } from "@/components/inspeccion/verdict";
 import { TileDetail } from "@/components/reporte/TileDetail";
+import { AssistantPanel } from "@/components/reporte/AssistantPanel";
+import type { AssistantResult } from "@/lib/assistant";
 import { LimitsNote } from "@/components/ui/LimitsNote";
 import { StepShell } from "@/components/ui/StepShell";
 import { ButtonLink } from "@/components/ui/Button";
@@ -45,6 +47,13 @@ export function ReportView() {
     const url = new URL(window.location.href);
     url.searchParams.delete("loseta");
     window.history.replaceState(null, "", url);
+  };
+
+  const saveAssistant = (assistant: AssistantResult) => {
+    if (!insp) return;
+    const next = { ...insp, assistant };
+    setInsp(next);
+    setSaveError(!saveInspection(next));
   };
 
   const updateTile = (tile: Tile) => {
@@ -134,6 +143,8 @@ export function ReportView() {
       <div ref={detailRef} className="scroll-mt-24">
         {tile && <TileDetail inspection={insp} tile={tile} onChange={updateTile} onClose={close} />}
       </div>
+
+      <AssistantPanel inspection={insp} onResult={saveAssistant} onOpenTile={open} />
 
       {findings.length > 0 && (
         <section className="flex flex-col">

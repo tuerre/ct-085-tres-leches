@@ -1,5 +1,6 @@
 import type { HitFeatures } from "./audio/features";
 import type { Confidence, Group, ReferenceModel, Verdict } from "./audio/classify";
+import type { AssistantResult } from "./assistant";
 
 /** Audio compacto (PCM 16 bits en base64, remuestreado) para escucharlo después. */
 export interface CompactAudio {
@@ -71,6 +72,8 @@ export interface Inspection {
   firm?: ReferenceSet;
   hollow?: ReferenceSet;
   tiles: Tile[];
+  /** Último análisis del asistente IA (texto verificado; no cambia veredictos). */
+  assistant?: AssistantResult;
 }
 
 /** Identificador legible de loseta: fila en letra, columna en número (B3). */
